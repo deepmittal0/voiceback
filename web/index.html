@@ -29,10 +29,20 @@
       border: 0;
       border-radius: 0.4rem;
     }
-    [hidden] { display: none !important; }
-    button { min-height: 44px; }
-    button:focus-visible, select:focus-visible { outline: 3px solid #974d00; outline-offset: 3px; }
-    output { overflow-wrap: anywhere; }
+    [hidden] {
+      display: none !important;
+    }
+    button {
+      min-height: 44px;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #974d00;
+      outline-offset: 3px;
+    }
+    output {
+      overflow-wrap: anywhere;
+    }
     video {
       display: block;
       width: 12rem;
@@ -44,109 +54,358 @@
     label {
       display: block;
     }
-    .private-panel { background: #172b35; color: #f4f8f6; padding: 1rem; border-radius: 1rem; }
-    .private-panel button { background: #34505f; }
-    #checkButtons button { border-radius: 2rem; border: 1px solid #bad7dd; }
-    #checkButtons button:nth-child(3n+1) { background: #5b465f; }
-    #checkButtons button:nth-child(3n+2) { background: #255e54; }
-    #monthGrid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; max-width: 23rem; margin-top: .8rem; }
-    #monthGrid span { text-align: center; padding: .25rem 0; }
-    #monthGrid .marked { background: #f7d598; color: #242638; font-weight: 700; border-radius: 1rem; }
+    .private-panel {
+      background: #172b35;
+      color: #f4f8f6;
+      padding: 1rem;
+      border-radius: 1rem;
+    }
+    .private-panel button {
+      background: #34505f;
+    }
+    #checkButtons button {
+      border-radius: 2rem;
+      border: 1px solid #bad7dd;
+    }
+    #checkButtons button:nth-child(3n + 1) {
+      background: #5b465f;
+    }
+    #checkButtons button:nth-child(3n + 2) {
+      background: #255e54;
+    }
+    #monthGrid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      max-width: 23rem;
+      margin-top: 0.8rem;
+    }
+    #monthGrid span {
+      text-align: center;
+      padding: 0.25rem 0;
+    }
+    #monthGrid .marked {
+      background: #f7d598;
+      color: #242638;
+      font-weight: 700;
+      border-radius: 1rem;
+    }
   </style>
-  <h1>Voiceback</h1>
-  <p>Speaker controls · personalized phrase dictionary</p>
-  <section>
-    <label
-      ><input type="checkbox" id="consent" />I agree to local camera processing
-      and in-memory training for this session.</label
-    ><label id="sourceLabel" hidden
-      >Camera source
-      <select id="source">
-        <option value="glasses">Display glasses</option>
-        <option value="phone">iPhone</option>
-      </select></label
-    ><button id="camera">Start camera</button
-    ><button id="pause">Privacy pause</button
-    ><video id="video" autoplay muted playsinline></video
-    ><img id="preview" hidden width="192" alt="Glasses camera preview" />
-    <p id="status" role="status">
-      Camera off. Manual communication is available.
-    </p>
-  </section>
-  <section>
-    <h2>Phrase practice</h2>
-    <label>Phrase <input id="label" maxlength="80" /></label
-    ><button id="train">Record training example</button
-    ><button id="predict">Recognize phrase</button
-    ><button id="score">Record held-out trial</button>
-    <p>
-      Perform one phrase for 1.6 seconds. Record two examples per phrase. Use
-      three or more phrases for a meaningful top-two trial.
-    </p>
-    <p id="metrics"></p>
-    <details><summary>Manage trained phrases</summary>
-      <p>Re-record replaces old takes only after a valid capture. Add another take before using the phrase again.</p>
-      <ul id="phraseList" aria-label="Trained phrases"></ul>
-      <p>Record everyday idle or non-phrase movements separately. Two takes enable matching; stillness always abstains.</p>
-      <button id="rest">Record rest / not a phrase</button><button id="clearRest">Delete rest takes</button>
-      <output id="restCount"></output>
-      <fieldset><legend>Optional encrypted phrase vault</legend>
-        <label>Passphrase <input id="vaultPass" type="password" autocomplete="new-password" maxlength="256"></label>
+  <link rel="manifest" href="/web/voiceback.webmanifest" />
+  <meta name="theme-color" content="#10131b" />
+  <link rel="stylesheet" href="/web/experience.css" />
+  <body class="voiceback-app">
+    <h1>Voiceback</h1>
+    <p>Speaker controls · personalized phrase dictionary</p>
+    <section>
+      <label
+        ><input type="checkbox" id="consent" />I agree to local camera
+        processing and in-memory training for this session.</label
+      ><label id="sourceLabel" hidden
+        >Camera source
+        <select id="source">
+          <option value="glasses">Display glasses</option>
+          <option value="phone">iPhone</option>
+        </select></label
+      ><button id="camera">Start camera</button
+      ><button id="pause">Privacy pause</button
+      ><video id="video" autoplay muted playsinline></video
+      ><img id="preview" hidden width="192" alt="Glasses camera preview" />
+      <p id="status" role="status">
+        Camera off. Manual communication is available.
+      </p>
+    </section>
+    <nav id="experienceTabs" role="tablist" aria-label="Voiceback sections">
+      <button
+        id="tabSpeak"
+        role="tab"
+        aria-selected="true"
+        aria-controls="speakPanel"
+      >
+        Speak
+      </button>
+      <button
+        id="tabTrain"
+        role="tab"
+        aria-selected="false"
+        aria-controls="trainPanel"
+        tabindex="-1"
+      >
+        Train
+      </button>
+      <button
+        id="tabPrivate"
+        role="tab"
+        aria-selected="false"
+        aria-controls="privatePanel"
+        tabindex="-1"
+      >
+        Private
+      </button>
+    </nav>
+    <div id="speakPanel" role="tabpanel" aria-labelledby="tabSpeak">
+      <section>
+        <h2>Speak</h2>
+        <button id="needHelp">I need help</button
+        ><button id="speakRecognize">Recognize phrase</button>
+        <label
+          >Favourite category
+          <select id="favouriteCategory">
+            <option value="">All categories</option>
+          </select></label
+        >
+        <div id="favorites" aria-label="Favourite phrases"></div>
+        <div role="group" aria-label="Quick phrases" id="board">
+          <button>Please give me time</button><button>Yes</button
+          ><button>No</button><button>Please repeat that</button
+          ><button>I need a break</button>
+        </div>
+        <details>
+          <summary>Import or export phrase board</summary>
+          <label
+            >Open a local text-only .obf board
+            <input type="file" id="boardFile" accept=".obf,application/json"
+          /></label>
+          <button id="boardSave">Export current board</button
+          ><button id="boardReset">Restore default board</button>
+          <p id="boardStatus" role="status"></p>
+        </details>
+        <label
+          >Phrase or self-reported feeling
+          <input id="manual" dir="auto" maxlength="80" /></label
+        ><button id="draft">Prepare phrase</button>
+      </section>
+      <section>
+        <h2>Listen and translate</h2>
+        <label
+          >Listener speech language
+          <select id="listenerLanguage"></select
+        ></label>
+        <button id="listenStart">Start on-device listening</button
+        ><button id="listenStop">Stop listening</button>
+        <p id="listenerStatus" role="status"></p>
+        <output id="listenerText" dir="auto" aria-live="polite"></output>
+        <label
+          ><input type="checkbox" id="translationOpt" />Enable on-device
+          transcript translation</label
+        >
+        <label
+          >Translate to
+          <select id="translationLanguage"></select
+        ></label>
+        <button id="translationPrepare" disabled>
+          Prepare selected local language pair
+        </button>
+        <button id="translationRun" disabled>Translate transcript</button>
+        <p id="translationStatus" role="status"></p>
+        <output id="translatedText" dir="auto" aria-live="polite"></output>
+        <button id="offlineInstall">Prepare offline app</button>
+        <p id="offlineStatus" role="status"></p>
+      </section>
+    </div>
+    <div id="trainPanel" role="tabpanel" aria-labelledby="tabTrain" hidden>
+      <section>
+        <h2>Phrase practice</h2>
+        <label>Phrase <input id="label" dir="auto" maxlength="80" /></label
+        ><button id="train">Record training example</button
+        ><button id="predict">Recognize phrase</button
+        ><button id="score">Record held-out trial</button>
+        <p>
+          Perform one phrase for 1.6 seconds. Record two examples per phrase.
+          Use three or more phrases for a meaningful top-two trial.
+        </p>
+        <p id="metrics"></p>
+        <section>
+          <h2>Optional visible body movements</h2>
+          <label
+            ><input id="bodyOpt" type="checkbox" />Enable local body movement
+            capture</label
+          >
+          <div id="bodyControls" hidden>
+            <p>
+              Use one consenting speaker in frame. Begin at rest, then make one
+              movement. No emotion or intent is inferred.
+            </p>
+            <fieldset id="bodyToggles">
+              <legend>Movement choices</legend>
+            </fieldset>
+            <label
+              ><input id="bodySeated" type="checkbox" checked />Seated /
+              limited-movement setup</label
+            >
+            <label
+              >Movement to practice
+              <select id="bodyMotion"></select
+            ></label>
+            <label
+              >My phrase for this movement
+              <input id="bodyPhrase" dir="auto" maxlength="80"
+            /></label>
+            <button id="bodyMap">Set this mapping</button
+            ><button id="bodyTrain">Record personal example</button>
+            <button id="bodyRecognize">Review a movement</button
+            ><button id="bodyClear">Clear all movement data</button>
+            <output id="bodyMetrics"></output>
+          </div>
+          <p id="bodyStatus" role="status"></p>
+        </section>
+        <p id="trainQuality" role="status"></p>
+        <label
+          ><input type="checkbox" id="multiPhrase" />Enable language-tagged
+          training</label
+        >
+        <label id="phraseLocaleLabel" hidden
+          >Training and recognition language
+          <select id="phraseLocale"></select
+        ></label>
+        <label
+          ><input type="checkbox" id="twoHands" />Track both hands (restart
+          camera after changing)</label
+        >
+        <details>
+          <summary>Manage trained phrases</summary>
+          <p>
+            Re-record replaces old takes only after a valid capture. Add another
+            take before using the phrase again.
+          </p>
+          <ul id="phraseList" aria-label="Trained phrases"></ul>
+          <p>
+            Record everyday idle or non-phrase movements separately. Two takes
+            enable matching; stillness always abstains.
+          </p>
+          <button id="rest">Record rest / not a phrase</button
+          ><button id="clearRest">Delete rest takes</button>
+          <output id="restCount"></output>
+        </details>
+      </section>
+    </div>
+    <div id="privatePanel" role="tabpanel" aria-labelledby="tabPrivate" hidden>
+      <section class="private-panel">
+        <h2>How do you feel?</h2>
+        <p>
+          Optional, shown only on this screen. Check-ins expire after two
+          minutes.
+        </p>
+        <div id="checkButtons" role="group" aria-label="Speaker check-in">
+          <button value="Happy">Happy</button><button value="Calm">Calm</button
+          ><button value="Sad">Sad</button
+          ><button value="Frustrated">Frustrated</button
+          ><button value="Worried">Worried</button
+          ><button value="Comfortable">Comfortable</button
+          ><button value="Need a pause">Need a pause</button>
+          <button value="Prefer not to say">Prefer not to say</button
+          ><button value="">Clear check-in</button>
+        </div>
+        <p id="checkValue"></p>
+        <p id="lipValue"></p>
+        <h3>My check-in calendar</h3>
+        <label
+          ><input type="checkbox" id="moodRatingOpt" />Add a voluntary 1–5 mood
+          rating</label
+        >
+        <label id="moodRateLabel" hidden
+          >Mood today
+          <select id="moodRating">
+            <option value="">No rating</option>
+            <option value="1">1 · very low</option>
+            <option value="2">2 · low</option>
+            <option value="3">3 · neutral</option>
+            <option value="4">4 · good</option>
+            <option value="5">5 · very good</option>
+          </select></label
+        >
+        <p id="moodTrend" role="status"></p>
+        <label
+          ><input type="checkbox" id="diaryOpt" />Open private calendar and
+          enable saving on this device</label
+        >
+        <div id="diaryPanel" hidden>
+          <button id="saveFeeling">Save or replace today's check-in</button>
+          <h4 id="monthName"></h4>
+          <button id="prevMonth">Previous month</button
+          ><button id="nextMonth">Next month</button>
+          <div id="monthGrid"></div>
+          <ul id="monthEntries" aria-label="Saved check-ins this month"></ul>
+        </div>
+        <button id="deleteDiary">Delete all saved check-ins</button>
+        <p id="diaryNote" role="status"></p>
+        <label
+          ><input type="checkbox" id="pulseOpt" />Enable private pulse readings
+          for this session</label
+        >
+        <div hidden id="pulseControls">
+          <button id="scanPulse">Scan for a heart rate sensor</button>
+          <button id="samplePulse">Try simulated pulse sample</button>
+          <div id="sensors"></div>
+        </div>
+        <p id="pulseState" role="status"></p>
+        <p id="pulseValue"></p>
+      </section>
+      <fieldset>
+        <legend>Optional encrypted phrase vault</legend>
+        <label
+          >Passphrase
+          <input
+            id="vaultPass"
+            type="password"
+            autocomplete="new-password"
+            maxlength="256"
+        /></label>
         <button id="vaultOpen">Unlock or prepare to save</button>
         <button id="vaultSave" disabled>Save encrypted phrases</button>
         <button id="vaultLock">Lock and clear memory</button>
-        <label><input id="vaultConfirmDelete" type="checkbox">Confirm deletion of all phrase data</label>
+        <label
+          ><input id="vaultConfirmDelete" type="checkbox" />Confirm deletion of
+          all phrase data</label
+        >
         <button id="vaultDelete">Delete all phrases</button>
         <p id="vaultStatus" role="status"></p>
       </fieldset>
-    </details>
-  </section>
-  <section>
-    <h2>Manual communication</h2>
-    <div role="group" aria-label="Quick phrases" id="board">
-      <button>Please give me time</button><button>Yes</button><button>No</button><button>Please repeat that</button><button>I need a break</button>
+      <section aria-label="Experimental features">
+        <h2>Experimental features</h2>
+        <label
+          ><input id="cameraPulseOpt" type="checkbox" />Check experimental
+          camera pulse signal quality</label
+        >
+        <p id="cameraPulseStatus" role="status"></p>
+        <label
+          ><input id="ageOpt" type="checkbox" />Check availability of
+          experimental age-range estimation</label
+        >
+        <p id="ageStatus" role="status"></p>
+      </section>
     </div>
-    <details><summary>Import or export phrase board</summary>
-      <label>Open a local text-only .obf board <input type="file" id="boardFile" accept=".obf,application/json"></label>
-      <button id="boardSave">Export current board</button><button id="boardReset">Restore default board</button>
-      <p id="boardStatus" role="status"></p>
-    </details>
-    <label
-      >Phrase or self-reported feeling
-      <input id="manual" maxlength="80" /></label
-    ><button id="draft">Prepare phrase</button>
-  </section>
-  <section>
-    <h2>Speaker review</h2>
-    <label>Review time <select id="reviewTime"><option value="30000">30 seconds</option><option value="90000">90 seconds</option><option value="0">Until I decide</option></select></label>
-    <div id="choices" aria-label="Candidate phrases"></div>
-    <button id="reject">Reject</button>
-  </section>
-  <section>
-    <h2>Confirmed caption</h2>
-    <button hidden id="connectLens">Connect caption display</button>
-    <p role="status" id="delivery"></p>
-    <label
-      ><input type="checkbox" id="speak" />Read confirmed captions aloud using a
-      local device voice</label
-    ><output id="caption" aria-live="polite"></output><button id="erase">Clear caption</button>
-  </section>
-  <section class="private-panel"><h2>How do you feel?</h2>
-    <p>Optional, shown only on this screen. Check-ins expire after two minutes.</p>
-    <div id="checkButtons" role="group" aria-label="Speaker check-in">
-      <button value="Happy">Happy</button><button value="Calm">Calm</button><button value="Sad">Sad</button><button value="Frustrated">Frustrated</button><button value="Worried">Worried</button><button value="Comfortable">Comfortable</button><button value="Need a pause">Need a pause</button>
-      <button value="Prefer not to say">Prefer not to say</button><button value="">Clear check-in</button>
-    </div><p id="checkValue"></p><p id="lipValue"></p>
-    <h3>My check-in calendar</h3>
-    <label><input type="checkbox" id="diaryOpt">Open private calendar and enable saving on this device</label>
-    <div id="diaryPanel" hidden><button id="saveFeeling">Save or replace today's check-in</button>
-    <h4 id="monthName"></h4><button id="prevMonth">Previous month</button><button id="nextMonth">Next month</button>
-    <div id="monthGrid"></div><ul id="monthEntries" aria-label="Saved check-ins this month"></ul></div>
-    <button id="deleteDiary">Delete all saved check-ins</button><p id="diaryNote" role="status"></p>
-    <label><input type="checkbox" id="pulseOpt">Enable private pulse readings for this session</label>
-    <div hidden id="pulseControls"><button id="scanPulse">Scan for a heart rate sensor</button>
-      <button id="samplePulse">Try simulated pulse sample</button><div id="sensors"></div></div>
-    <p id="pulseState" role="status"></p><p id="pulseValue"></p>
-  </section>
-  <script type="module" src="/web/app.js"></script>
+    <section>
+      <h2>Speaker review</h2>
+      <label
+        >Review time
+        <select id="reviewTime">
+          <option value="30000">30 seconds</option>
+          <option value="90000">90 seconds</option>
+          <option value="0">Until I decide</option>
+        </select></label
+      >
+      <div id="choices" aria-label="Candidate phrases"></div>
+      <button id="reject">Reject</button>
+      <label
+        ><input id="switchMode" type="checkbox" />Enable keyboard / switch
+        scanning</label
+      ><button id="switchNext" hidden>Next review option</button>
+    </section>
+    <section>
+      <h2>Confirmed caption</h2>
+      <button hidden id="connectLens">Connect caption display</button>
+      <p role="status" id="delivery"></p>
+      <label
+        ><input type="checkbox" id="speak" />Read confirmed captions aloud using
+        a local device voice</label
+      ><label
+        >Read-aloud language
+        <select id="captionLanguage"></select
+      ></label>
+      <output id="caption" dir="auto" aria-live="polite"></output
+      ><button id="erase">Clear caption</button>
+    </section>
+    <script type="module" src="/web/app.js"></script>
+  </body>
 </html>

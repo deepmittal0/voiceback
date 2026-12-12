@@ -6,7 +6,8 @@ export const FaceLandmarker = {
     detectForVideo(_frame, ms) {
       const face = Array.from({ length: 478 }, point);
       face[263].x = 0.9;
-      face[14].y = 0.55 + (window.fixtureClass || 0) * 0.16 + Math.sin(ms / 95) * 0.045;
+      face[14].y =
+        0.55 + (window.fixtureClass || 0) * 0.16 + Math.sin(ms / 78) * 0.07;
       return { faceLandmarks: [face] };
     },
   }),

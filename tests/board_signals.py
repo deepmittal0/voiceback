@@ -36,12 +36,15 @@ with sync_playwright() as p:
         target=Path(directory)/"export.obf";download.value.save_as(target)
         assert json.loads(target.read_bytes())==board
     page.click("#boardReset")
+    page.click("#tabPrivate")
     assert not page.is_checked("#diaryOpt") and not page.is_checked("#pulseOpt")
     page.get_by_role("button",name="Happy",exact=True).click()
     assert "Self-reported: Happy" in page.inner_text("#checkValue")
     assert page.evaluate("localStorage.length")==0
     page.check("#diaryOpt");assert page.evaluate("localStorage.length")==0
+    page.check("#moodRatingOpt");page.select_option("#moodRating","4")
     page.click("#saveFeeling");assert "Happy" in page.inner_text("#monthEntries")
+    assert "4.0/5" in page.inner_text("#moodTrend")
     page.get_by_role("button",name="Calm",exact=True).click()
     page.click("#saveFeeling");assert page.locator("#monthEntries li").count()==1
     page.check("#pulseOpt");page.click("#samplePulse")
@@ -53,7 +56,7 @@ with sync_playwright() as p:
     page.evaluate("dispatchEvent(new Event('voiceback-pulse-lost'))")
     assert not page.inner_text("#pulseValue") and not page.is_checked("#pulseOpt")
     page.click("#pause");assert not page.inner_text("#checkValue") and page.is_hidden("#diaryPanel")
-    page.reload();assert not page.is_checked("#diaryOpt")
+    page.reload();page.click("#tabPrivate");assert not page.is_checked("#diaryOpt")
     page.check("#diaryOpt");assert "Calm" in page.inner_text("#monthEntries")
     page.click("#deleteDiary");assert page.evaluate("localStorage.length")==0
     assert page.locator("#monthEntries li").count()==0

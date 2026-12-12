@@ -49,7 +49,7 @@ final class AssetServer: @unchecked Sendable {
       let fields = header.components(separatedBy: "\r\n")[0].split(separator: " ")
       let file = fields.count == 3 && fields[0] == "GET" ? self.files[String(fields[1])] : nil
       let body = file.flatMap { try? Data(contentsOf: $0) }
-      let types = ["html":"text/html", "js":"application/javascript","mjs":"application/javascript","wasm":"application/wasm"]
+      let types = ["html":"text/html", "js":"application/javascript","mjs":"application/javascript","wasm":"application/wasm","css":"text/css"]
       let mime = types[file?.pathExtension ?? ""] ?? "application/octet-stream"
       let payload = body ?? Data()
       var response = Data("HTTP/1.1 \(body == nil ? "404 Not Found":"200 OK")\r\nContent-Type: \(mime)\r\nContent-Length: \(payload.count)\r\nConnection: close\r\n\r\n".utf8)
@@ -67,6 +67,8 @@ struct VoicebackPhoneView: UIViewRepresentable {
     let pulse = Pulse()
     let diary = Diary()
     let phraseVault = PhraseVault()
+    let listenerSpeech = LocalSpeech()
+    let localTranslation = LocalTranslation()
     let glasses: GlassesCamera
     var server: AssetServer?
     var origin: URL?
@@ -120,6 +122,8 @@ struct VoicebackPhoneView: UIViewRepresentable {
     config.mediaTypesRequiringUserActionForPlayback = []
     config.websiteDataStore = .nonPersistent()
     let bridge = context.coordinator
+    config.userContentController.addScriptMessageHandler(bridge.localTranslation, contentWorld: .page, name: "localTranslation")
+    config.userContentController.addScriptMessageHandler(bridge.listenerSpeech, contentWorld: .page, name: "listenerSpeech")
     config.userContentController.addScriptMessageHandler(bridge.phraseVault, contentWorld: .page, name: "phraseVault")
     config.userContentController.addScriptMessageHandler(bridge.diary, contentWorld: .page, name: "privateDiary")
     config.userContentController.addScriptMessageHandler(bridge.pulse, contentWorld: .page, name: "pulse")
@@ -132,7 +136,7 @@ struct VoicebackPhoneView: UIViewRepresentable {
       let server = try AssetServer()
       bridge.server = server
       server.start { url in
-        Task { @MainActor in bridge.phraseVault.origin = url; bridge.diary.origin = url; bridge.pulse.origin = url; bridge.origin = url; bridge.glasses.origin = url; view.load(URLRequest(url: url)) }
+        Task { @MainActor in bridge.localTranslation.origin = url; bridge.listenerSpeech.origin = url; bridge.phraseVault.origin = url; bridge.diary.origin = url; bridge.pulse.origin = url; bridge.origin = url; bridge.glasses.origin = url; view.load(URLRequest(url: url)) }
       }
     } catch { view.loadHTMLString("Local app could not start.", baseURL: nil) }
     return view
@@ -140,6 +144,9 @@ struct VoicebackPhoneView: UIViewRepresentable {
   func updateUIView(_ view: WKWebView, context: Context) {}
   static func dismantleUIView(_ view: WKWebView, coordinator: Bridge) {
     view.configuration.userContentController.removeScriptMessageHandler(forName: "confirmedCaption", contentWorld: .page)
+    view.configuration.userContentController.removeScriptMessageHandler(forName:"localTranslation",contentWorld:.page)
+    coordinator.listenerSpeech.stop()
+    view.configuration.userContentController.removeScriptMessageHandler(forName: "listenerSpeech", contentWorld: .page)
     view.configuration.userContentController.removeScriptMessageHandler(forName: "phraseVault", contentWorld: .page)
     view.configuration.userContentController.removeScriptMessageHandler(forName: "privateDiary", contentWorld: .page)
     coordinator.pulse.reset(notify:false)

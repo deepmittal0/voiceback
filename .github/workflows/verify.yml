@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci && npm test && npm run setup
+      - run: npm ci && npm run lint && npm run format:check && npm test && npm run setup && npm run setup:body
       - run: python -m pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
       - run: |
           node server.js &
@@ -20,4 +20,6 @@ jobs:
           python tests/transport.py
           python tests/mobile.py
           python tests/board_signals.py
+          python tests/offline.py
+          python tests/body_web.py
           node tests/benchmark.js

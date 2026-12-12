@@ -17,12 +17,14 @@ app=args.destination/"DisplayAccess"
 site=app/"VoicebackSite"
 # Keep local recordings, stray files and development artifacts out of the phone bundle.
 resources = [
-    "web/index.html", "web/app.js", "web/core.js", "web/glasses.js", "web/board.js", "web/signals.js", "web/diary.js", "web/vault.js",
+    "web/index.html", "web/app.js", "web/core.js", "web/glasses.js", "web/board.js", "web/signals.js", "web/diary.js", "web/vault.js", "web/experience.js", "web/experience.css", "web/lab-signals.js", "web/local-translation.js", "web/languages.js", "web/body-movements.js",
     "assets/vision.mjs", "assets/face_landmarker.task", "assets/hand_landmarker.task",
 ]
 for variant in ["internal", "nosimd_internal"]:
     for ext in ["js", "wasm"]:
         resources.append(f"assets/wasm/vision_wasm_{variant}.{ext}")
+if (root/"assets/pose_landmarker_lite.task").exists():
+    resources.append("assets/pose_landmarker_lite.task")
 for relative in resources:
     destination = site/relative
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -33,7 +35,7 @@ anchor="TabView(selection: $selectedTab) {"
 source=source.replace(anchor, anchor+'\n        VoicebackPhoneView(display: displayViewModel).tabItem { Label("Voiceback", systemImage: "captions.bubble") }.tag(AppTab.voiceback)')
 source=source.replace("case samples", "case voiceback\n    case samples",1).replace("AppTab = .samples","AppTab = .voiceback")
 assert "case voiceback" in source and "VoicebackPhoneView(display:" in source
-swift.write_text(source+"\n"+(root/"ios/PhoneView.swift").read_text()+"\n"+(root/"ios/Pulse.swift").read_text()+"\n"+(root/"ios/Diary.swift").read_text()+"\n"+(root/"ios/PhraseVault.swift").read_text())
+swift.write_text(source+"\n"+(root/"ios/PhoneView.swift").read_text()+"\n"+(root/"ios/Pulse.swift").read_text()+"\n"+(root/"ios/Diary.swift").read_text()+"\n"+(root/"ios/PhraseVault.swift").read_text()+"\n"+(root/"ios/LocalSpeech.swift").read_text()+"\n"+(root/"ios/LocalTranslation.swift").read_text())
 pb=args.destination/"DisplayAccess.xcodeproj/project.pbxproj"
 s=pb.read_text()
 for anchor,line in [
@@ -56,6 +58,8 @@ vm.write_text(vm.read_text()+"\n"+(root/"ios/GlassesCamera.swift").read_text())
 info=app/"Info.plist"
 p=plistlib.loads(info.read_bytes())
 p.update(CFBundleDisplayName="Voiceback",NSCameraUsageDescription="Use this iPhone camera for local phrase recognition with your consent.")
+p["NSMicrophoneUsageDescription"] = "Use the microphone only when you start on-device listener transcription."
+p["NSSpeechRecognitionUsageDescription"] = "Recognize listener speech only on this device. No network fallback."
 p["NSBluetoothAlwaysUsageDescription"] = "Connect Meta glasses or an optional heart rate sensor that you select. Pulse stays on this phone."
 info.write_bytes(plistlib.dumps(p))
 shutil.copy2(args.checkout/"LICENSE",args.destination/"META-LICENSE")

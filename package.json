@@ -1,14 +1,25 @@
 {
   "name": "voiceback",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/*.test.js",
-    "setup": "node setup.js"
+    "test": "node --test tests/*.test.js experiments/*.test.mjs",
+    "setup": "node setup.js",
+    "setup:body": "node setup-body.js",
+    "lint": "eslint web tests experiments server.js setup.js setup-body.js",
+    "format": "prettier --write \"web/*.{js,css,html,webmanifest}\" \"tests/*.{js,mjs}\" \"experiments/*.mjs\" server.js setup.js setup-body.js eslint.config.js package.json",
+    "format:check": "prettier --check \"web/*.{js,css,html,webmanifest}\" \"tests/*.{js,mjs}\" \"experiments/*.mjs\" server.js setup.js setup-body.js eslint.config.js package.json",
+    "benchmark": "node tests/benchmark.js",
+    "experiment": "node experiments/recognition.mjs --markdown"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304"
-  }
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "prettier": "3.10.2"
+  },
+  "license": "MIT"
 }

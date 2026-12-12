@@ -1,0 +1,192 @@
+/* Voiceback's opt-in app layout. Load after the legacy surface styles. */
+body.voiceback-app {
+  --app-bg: #10131b;
+  --app-panel: #19212d;
+  --app-panel-emphasis: #202c39;
+  --app-edge: #526978;
+  --app-text: #f1f6fa;
+  --app-muted: #b7c8d3;
+  --app-primary: #afe9d4;
+  --app-primary-text: #112824;
+  --app-focus: #ffd991;
+  background: var(--app-bg);
+  color: var(--app-text);
+  color-scheme: dark;
+  font:
+    1rem/1.5 system-ui,
+    -apple-system,
+    sans-serif;
+  max-width: 54rem;
+  padding: clamp(0.75rem, 4vw, 2rem);
+}
+.voiceback-app h1,
+.voiceback-app h2,
+.voiceback-app h3 {
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.voiceback-app h1 {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  margin: 0.35em 0 0.05em;
+}
+.voiceback-app h2 {
+  font-size: 1.5rem;
+}
+.voiceback-app p {
+  color: var(--app-muted);
+}
+.voiceback-app a {
+  color: var(--app-primary);
+}
+.voiceback-app [role="tablist"] {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.4rem;
+  margin: 1.15rem 0;
+  background: var(--app-panel);
+  border: 1px solid var(--app-edge);
+  border-radius: 1rem;
+}
+.voiceback-app [role="tab"] {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+.voiceback-app [role="tab"][aria-selected="true"] {
+  background: var(--app-primary);
+  color: var(--app-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.voiceback-app [role="tabpanel"] {
+  margin-block: 0.6rem;
+}
+.voiceback-app section,
+.voiceback-app fieldset {
+  min-inline-size: 0;
+  padding: clamp(0.8rem, 4vw, 1.3rem);
+  margin-block: 0.75rem;
+  border: 1px solid var(--app-edge);
+  border-radius: 1rem;
+  background: var(--app-panel);
+}
+.voiceback-app section > h2:first-child {
+  margin-top: 0.25rem;
+}
+.voiceback-app button,
+.voiceback-app select {
+  min-height: 44px;
+  margin: 0.25rem 0.2rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--app-edge);
+  border-radius: 0.7rem;
+  background: var(--app-panel-emphasis);
+  color: var(--app-text);
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.voiceback-app button:not(:disabled) {
+  cursor: pointer;
+}
+.voiceback-app button:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.voiceback-app :is(button, select, input, summary, a):focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+.voiceback-app :is(#camera, #draft, #train, #needHelp, #listenStart) {
+  background: var(--app-primary);
+  color: var(--app-primary-text);
+  border-color: var(--app-primary);
+  font-weight: 700;
+}
+.voiceback-app input:not([type="checkbox"]) {
+  max-width: calc(100% - 0.4rem);
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--app-edge);
+  border-radius: 0.6rem;
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+.voiceback-app input[type="checkbox"] {
+  accent-color: var(--app-primary);
+  margin-inline-end: 0.55rem;
+}
+.voiceback-app label {
+  margin-block: 0.35rem;
+}
+.voiceback-app summary {
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+.voiceback-app :is(#caption, #listenerText) {
+  display: block;
+  min-height: 1.65em;
+  color: var(--app-text);
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.voiceback-app :is(video, #preview) {
+  max-width: 100%;
+  border-radius: 0.65rem;
+}
+.voiceback-app #phraseList {
+  padding-inline-start: 1.1rem;
+}
+.voiceback-app #monthGrid span {
+  padding-inline: 0;
+}
+.voiceback-app #choices button {
+  font-weight: 650;
+}
+.voiceback-app [hidden] {
+  display: none !important;
+}
+@media (forced-colors: active) {
+  .voiceback-app [role="tab"][aria-selected="true"] {
+    border: 2px solid Highlight;
+  }
+}
+@media (max-width: 26rem) {
+  .voiceback-app [role="tab"] {
+    padding-inline: 0.3rem;
+  }
+  .voiceback-app output {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+}
+:lang(ar),
+:lang(fa),
+:lang(ur),
+:lang(pnb),
+:lang(arz) {
+  font-family:
+    "Geeza Pro", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui,
+    sans-serif;
+}
+:lang(hi),
+:lang(mr) {
+  font-family:
+    "Devanagari Sangam MN", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+:lang(bn) {
+  font-family: "Bangla Sangam MN", "Noto Sans Bengali", system-ui, sans-serif;
+}
+:lang(te) {
+  font-family: "Telugu Sangam MN", "Noto Sans Telugu", system-ui, sans-serif;
+}
+:lang(ta) {
+  font-family: "Tamil Sangam MN", "Noto Sans Tamil", system-ui, sans-serif;
+}
+:lang(zh),
+:lang(yue),
+:lang(wuu) {
+  font-family: "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+:lang(am) {
+  font-family: "Kefa", "Noto Sans Ethiopic", system-ui, sans-serif;
+}

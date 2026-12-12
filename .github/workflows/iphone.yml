@@ -23,7 +23,7 @@ jobs:
           subprocess.run(['sudo','xcode-select','--switch',str(max(candidates)[1]/'Contents/Developer')],check=True)
           PY
           xcodebuild -version
-      - run: npm ci && npm run setup
+      - run: npm ci && npm run setup && npm run setup:body
       - name: Generate companion from pinned sample
         run: |
           git init "$RUNNER_TEMP/meta"

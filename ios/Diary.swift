@@ -12,7 +12,10 @@ final class Diary: NSObject, WKScriptMessageHandlerWithReply {
           let entries = (try? JSONDecoder().decode([String:String].self, from: data)),
           entries.count <= 366 else { return false }
     return entries.allSatisfy { key, value in
-      key.range(of: #"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"#, options: .regularExpression) != nil && feelings.contains(value)
+      let parts = value.split(separator:"|",omittingEmptySubsequences:false)
+      guard let feeling=parts.first, feelings.contains(String(feeling)), parts.count<=2,
+            key.range(of: #"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"#, options: .regularExpression) != nil else { return false }
+      return parts.count==1 || ["1","2","3","4","5"].contains(String(parts[1]))
     }
   }
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {

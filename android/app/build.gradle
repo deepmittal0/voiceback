@@ -1,0 +1,40 @@
+plugins {
+  id 'com.android.application'
+}
+
+android {
+  namespace 'com.voiceback.offline'
+  compileSdk 35
+
+  defaultConfig {
+    applicationId 'com.voiceback.offline'
+    minSdk 26
+    targetSdk 35
+    versionCode 300
+    versionName '0.3.0'
+  }
+
+  // MediaPipe files must be openable directly as Android asset streams.
+  androidResources {
+    noCompress += ['wasm', 'task', 'mjs']
+  }
+
+  sourceSets {
+    main.assets.srcDir layout.buildDirectory.dir('generated/voicebackAssets')
+  }
+}
+
+dependencies {
+  implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+def prepareVoicebackAssets = tasks.register('prepareVoicebackAssets', Exec) {
+  workingDir rootProject.projectDir
+  def out = layout.buildDirectory.dir('generated/voicebackAssets')
+  commandLine 'python3', 'prepare.py', out.get().asFile.absolutePath
+  inputs.file rootProject.file('prepare.py')
+  inputs.dir rootProject.file('../web')
+  inputs.dir rootProject.file('../assets')
+  outputs.dir out
+}
+tasks.named('preBuild') { dependsOn prepareVoicebackAssets }

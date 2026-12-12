@@ -30,3 +30,10 @@ Record iPhone model and iOS version, Xcode build, DAT version, glasses and Meta 
 - [ ] Select a consenting wearer's compatible Bluetooth Heart Rate Service device. Compare the phone display with the sensor's own output, then remove sensor contact, go out of range and background the app. The old number must clear. A connected sensor is not evidence that the intended person is wearing it.
 - [ ] Save a self-report with the diary explicitly open, fully quit and relaunch the companion, and reopen the calendar. Verify that the entry persists on that iPhone and that Delete removes it across a second relaunch. As applicable, verify device-lock behavior and backup exclusion.
 - [ ] Verify that lens captions contain no pulse or diary data. Test keyboard and VoiceOver for the feeling chips, the calendar’s text list, a board import, and confirm/reject.
+
+## v0.3 expanded acceptance
+
+- [ ] Check one older supported iPhone and one newer phone with identical recordings generated during a consented session; do not store clips in the public repository. Record frame rate, p50/p95 capture-to-review and confirm-to-lens time, device temperature and battery impact.
+- [ ] Evaluate nose/shoulder and hand movements from seated and standing positions, wheelchair seating, limited range and one arm, with both framerate and lighting varied. Record prompted movement, correct, rejected, wrong and unknown false acceptance. Disable individual motion mappings and check they never enter review.
+- [ ] Check local speech capabilities and downloaded translation pairs one at a time in airplane mode where possible. Confirm text direction, font shaping, voice ASR errors and listener understanding with native speakers. Missing support must fail locally and say why.
+- [ ] Exercise phrase vault: create with an original test passphrase, reopen, try the wrong passphrase, check data stays intact, then delete and relaunch. Check opt-out and loss of visibility clear volatile keys.
