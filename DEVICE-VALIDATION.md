@@ -10,3 +10,15 @@ Record iPhone model and iOS version, Xcode build, DAT version, glasses and Meta 
 - [ ] Log top-two hits / all intended trials, accepted / all trials, wrong accepted suggestions and intentional or accidental confirmations. Count canceled attempts in the external denominator. Record one-finger, two-finger, thumbs-down and touch separately. Test held-over, interrupted and occluded gestures.
 - [ ] Measure capture-to-candidate and confirm-to-visible-lens separately with a stopwatch or authorized instrumentation. Also measure whole-turn latency and report p50/p95, sample size and any skipped trials. Observe potential main-thread stalls and JPEG decode overhead during a longer conversation.
 - [ ] Withdraw consent and start a new session. Verify prior training is gone. Test the new session with airplane mode and Bluetooth enabled where supported. Verify speaker controls with VoiceOver and a physical switch. Record any failures before distribution.
+
+## Review and reconnect acceptance
+
+| Scenario | Expected observation | Physical status |
+| --- | --- | --- |
+| Quick phrase selected with camera off | Speaker receives focus on Confirm; lens stays unchanged until confirmation | Pending |
+| Edit review time while a candidate is visible | Timer restarts with chosen duration; expired touch and gestures cannot publish | Pending |
+| Confirm with lens disconnected, then reconnect | Phone retains confirmed text. Reconnect sends no caption. A fresh confirmation is required | Pending |
+| Clear or pause while lens is connected | Phone clears immediately; physical lens replaces prior words with a neutral Voiceback screen | Pending |
+| Disconnect during clear or send | Phone reports uncertain delivery; reconnect and press Clear again; verify no previous phrase reappears | Pending |
+| Display receives a second turn during an in-flight send | No out-of-order phrase, and any rejected send is indicated to the speaker | Pending |
+| Slow reader, large text, VoiceOver or switch control | Try 90 s and untimed review, confirm or reject each branch without assistance | Pending |

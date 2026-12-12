@@ -12,6 +12,17 @@ let model = new Dictionary(),
   hits = 0,
   covered = 0;
 const status = (message) => (el("status").textContent = message);
+let expiryTimer;
+function offer(labels, focus = false) {
+  const duration = Number(el("reviewTime").value) || Infinity;
+  session.offer(labels, duration);
+  clearTimeout(expiryTimer);
+  if (Number.isFinite(duration)) expiryTimer = setTimeout(() => {
+    if (session.expire()) { render(); status("Review expired. Prepare the phrase again."); }
+  }, duration + 1);
+  render();
+  if (focus) el("choices").querySelector("button")?.focus();
+}
 function render() {
   const box = el("choices");
   box.replaceChildren();
@@ -19,18 +30,46 @@ function render() {
     const b = document.createElement("button");
     b.textContent = "Confirm " + (i + 1) + " · " + label;
     b.onclick = () => {
-      session.confirm(i);
+      const accepted = session.confirm(i);
       render();
-      publish();
+      if (accepted) publish();
+      else status("Review expired. Prepare the phrase again.");
     };
     box.append(b);
   });
   el("caption").textContent = session.caption;
 }
+let deliveryEpoch = 0;
+let lensMayContainText = false;
+const lens = () => window.webkit?.messageHandlers?.confirmedCaption;
+async function sendToLens(action, phrase = "") {
+  const bridge = lens();
+  if (!bridge) return;
+  const ticket = ++deliveryEpoch;
+  if (action === "show") lensMayContainText = true;
+  try {
+    const answer = await bridge.postMessage({ action, phrase });
+    if (ticket !== deliveryEpoch) return;
+    if (answer !== true) throw Error("Display did not acknowledge the request.");
+    if (action === "clear") lensMayContainText = false;
+    el("delivery").textContent = {show:"Glasses accepted the caption.", clear:"Glasses accepted the clear request.",connect:"Display connected."}[action];
+  } catch {
+    if (ticket !== deliveryEpoch) return;
+    el("delivery").textContent = action === "clear" ? "Phone cleared. Lens clear unverified; reconnect and press Clear caption again." :
+      "Glasses unavailable or busy. Connect the display, then prepare and confirm again.";
+  }
+}
+el("connectLens").hidden = !lens();
+el("connectLens").onclick = () => sendToLens("connect");
+function eraseCaption(forceLens = false) {
+  session.caption = "";
+  window.speechSynthesis?.cancel();
+  if (forceLens || lensMayContainText) void sendToLens("clear");
+  render();
+}
+el("erase").onclick = () => eraseCaption(true);
 function publish() {
-  window.webkit?.messageHandlers?.confirmedCaption?.postMessage(
-    session.caption,
-  );
+  void sendToLens("show", session.caption);
   if (!el("speak").checked) return;
   const synth = window.speechSynthesis;
   const voice = synth
@@ -60,6 +99,7 @@ function stop() {
   el("video").srcObject = null;
   capture = null;
   session.pause();
+  eraseCaption();
   lastFrame = -1;
   render();
   status("Camera paused.");
@@ -170,10 +210,10 @@ async function tick(token) {
       } else if (session.pending.length) {
         const before = session.pending.length,
           g = sign(hands[0]);
-        session.gesture(g, now);
+        const accepted = session.gesture(g, now);
         if (before && !session.pending.length) {
           render();
-          if (g === "one" || g === "two") publish();
+          if (accepted) publish();
         }
       }
     }
@@ -243,7 +283,7 @@ function finish() {
         "/" +
         trials;
     } else if (!result.abstain)
-      session.offer(result.ranked.map((x) => x.label));
+      offer(result.ranked.map((x) => x.label));
     status(
       (result.abstain
         ? "Uncertain. Use manual communication."
@@ -284,8 +324,7 @@ el("reject").onclick = () => {
 el("draft").onclick = () => {
   capture = null;
   const label = el("manual").value.trim();
-  session.offer(label ? [label] : []);
-  render();
+  offer(label ? [label] : [], true);
 };
 el("consent").onchange = () => {
   if (!el("consent").checked) {
@@ -305,3 +344,11 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();
 });
 window.addEventListener("pagehide", stop);
+
+el("board").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  capture = null;
+  offer([button.textContent.trim()], true);
+};
+el("reviewTime").onchange = () => { if (session.pending.length) offer([...session.pending]); };

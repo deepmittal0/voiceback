@@ -18,7 +18,9 @@ Open **http://127.0.0.1:4173**. Setup downloads Google's versioned face and hand
 2. Enter a short familiar phrase and select **Record training example**. Perform it during the 1.6-second window. Repeat several times per phrase. A minimum of two examples makes a phrase eligible. Start with three distinct phrases. The dictionary lives in memory until the page closes or consent is withdrawn.
 3. Choose **Recognize phrase** and perform it again. Review candidates on the speaker-facing phone or screen. After relaxing your hand, hold one or two upright fingers to select a candidate, or thumbs down to reject. The hold requires at least 500 ms of observations. The corresponding screen buttons work with keyboard, touch, or assistive input.
 4. The confirmed caption appears on the listener surface. The optional read-aloud control uses an available local English voice. To communicate a feeling, type your own words in manual communication and explicitly confirm them.
-5. **Privacy pause** stops capture and discards unfinished recordings and candidates. Unchecking consent also clears the model and displayed phone caption. An already delivered caption may remain visible on the glasses until their display changes.
+5. **Privacy pause** stops capture and discards unfinished recordings and candidates. Unchecking consent also clears the model and displayed phone caption. Pause also clears the phone caption and requests a neutral Voiceback screen on the connected lens. Check delivery status. A disconnected lens may retain previously displayed text.
+
+**Quick phrases** prepares a draft without a camera or typing. The review defaults to 30 seconds; choose 90 seconds or “Until I decide” if needed. Press **Clear caption** to remove confirmed text on the phone and request a neutral screen on the lens. A connection failure never automatically retries a phrase. See [the verification report](REPORT.md).
 
 ## Install on iPhone for Meta Ray-Ban Display
 
@@ -36,7 +38,7 @@ This project builds a developer companion installed on the **iPhone**. Its nativ
 
 3. Choose your Apple development team, a unique bundle ID, and your connected iPhone in Xcode. Resolve Swift packages and run the **DisplayAccess** scheme. The generated app's display name is Voiceback. Enable developer mode in Meta AI and register the app through the sample's Settings/registration flow. External release channels require developer registration and app-specific credentials per Meta. Keep credentials outside the repo.
 4. Open the **Voiceback** tab. Choose **Display glasses** as input. Give speaker consent and start. Approve the Meta camera permission if requested, then return and start again. The glasses must face the speaker. **iPhone** is an alternative camera source. Face the phone screen toward the speaker for candidate review.
-5. Confirm a manual phrase first and check the lens. Then train and test with camera input. Test camera and display together on the paired device. Follow [device validation](DEVICE-VALIDATION.md) before relying on this path.
+5. Tap **Connect caption display** before confirming a manual phrase and check the lens. Then train and test with camera input. Test camera and display together on the paired device. Follow [device validation](DEVICE-VALIDATION.md) before relying on this path.
 
 The generated project uses Meta's sample registration and session lifecycle and pins DAT **1.1.1**. Meta's sample supports an in-app display preview and an iOS Simulator + Chrome display preview. The Linux browser tests exercise a separate simulated transport. No Apple signing, Simulator preview, physical camera stream or on-lens delivery was verified here. Ordinary displayless Ray-Ban Meta has no caption surface on the lens. This companion's combined glasses camera/display path selects a display-capable device.
 
@@ -63,11 +65,12 @@ python3 -m playwright install chromium
 python3 tests/browser.py
 python3 tests/positive.py
 python3 tests/transport.py
+python3 tests/mobile.py
 ```
 
 Set `CHROMIUM` to use an existing Chromium executable. CI runs model setup and these checks on Linux. Python is needed only for these tests and the iOS generator.
 
-- Seven unit tests cover ranking, abstention, malformed captures, debounce, rejection, pause and AAC. Three browser scenarios drive the actual UI. The first runs both real MediaPipe models on Chromium's generated camera pattern and verifies that the empty scene cannot produce a caption. The positive test supplies procedural landmarks at the model-output boundary. The bridge test supplies a generated JPEG and a simulated native message handler. No test contains personal face or speaker media.
+- Eight unit tests cover ranking, abstention, malformed captures, debounce, rejection, pause and AAC. Four browser scenarios drive the actual UI. The first runs both real MediaPipe models on Chromium's generated camera pattern and verifies that the empty scene cannot produce a caption. The positive test supplies procedural landmarks at the model-output boundary. The mobile test covers keyboard use, review timing and reconnect behavior. The bridge test supplies a generated JPEG and a simulated native message handler. No test contains personal face or speaker media.
 - One synthetic browser run took **1,613 ms** from capture start to candidate decision, including the 1.6-second window. Classifier time was **0.3 ms**. The 10-class procedural benchmark ranked the expected phrase in the accepted top two on **30/30** held-out trajectories. Its classifier p50/p95 were **0.10/0.85 ms** on the test computer. These fixtures measure wiring, timing, and regression behavior. Human recognition accuracy, physical iPhone latency, and capture-to-lens timing remain unmeasured.
 - For speaker evaluation, finish enrollment before collecting separate performances. Enter the expected phrase, then select **Record held-out trial**. Held-out clips never train the dictionary. The numerator requires a non-abstained top-two hit. The denominator includes unsuccessful captures and abstentions that reached scoring. A new training example resets the score. Report canceled attempts separately. The concept's 90% and three-second goals are evaluation targets.
 

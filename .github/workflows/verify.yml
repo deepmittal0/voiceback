@@ -18,4 +18,5 @@ jobs:
           python tests/browser.py
           python tests/positive.py
           python tests/transport.py
+          python tests/mobile.py
           node tests/benchmark.js

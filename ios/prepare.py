@@ -15,7 +15,18 @@ for f in ["face_landmarker.task","hand_landmarker.task","vision.mjs","wasm"]:
 shutil.copytree(args.checkout/"samples/DisplayAccess",args.destination)
 app=args.destination/"DisplayAccess"
 site=app/"VoicebackSite"
-for name in ["web","assets"]: shutil.copytree(root/name,site/name)
+# Keep local recordings, stray files and development artifacts out of the phone bundle.
+resources = [
+    "web/index.html", "web/app.js", "web/core.js", "web/glasses.js",
+    "assets/vision.mjs", "assets/face_landmarker.task", "assets/hand_landmarker.task",
+]
+for variant in ["internal", "nosimd_internal"]:
+    for ext in ["js", "wasm"]:
+        resources.append(f"assets/wasm/vision_wasm_{variant}.{ext}")
+for relative in resources:
+    destination = site/relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root/relative, destination)
 swift=app/"DisplayAccessApp.swift"
 source=swift.read_text()
 anchor="TabView(selection: $selectedTab) {"

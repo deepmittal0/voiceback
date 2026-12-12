@@ -75,3 +75,16 @@ test("a long tracking gap cannot count as a held gesture", () => {
   s.gesture("one", 2010);
   assert.equal(s.caption, "");
 });
+
+test("deadline rejects stale touch and gesture decisions", () => {
+  const s = new Conversation();
+  s.active = true;
+  s.offer(["first"], 1000, 10);
+  assert.equal(s.confirm(0,1010), false);
+  s.offer(["second"], 500, 2000);
+  s.gesture("",2000);
+  for(const t of [2001,2250,2501]) s.gesture("one",t);
+  assert.equal(s.caption,"");
+  s.offer(["accessible"],Infinity,0);
+  assert.equal(s.confirm(0,100000),true);
+});

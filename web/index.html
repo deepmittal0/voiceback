@@ -29,6 +29,10 @@
       border: 0;
       border-radius: 0.4rem;
     }
+    [hidden] { display: none !important; }
+    button { min-height: 44px; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #974d00; outline-offset: 3px; }
+    output { overflow-wrap: anywhere; }
     video {
       display: block;
       width: 12rem;
@@ -75,6 +79,9 @@
   </section>
   <section>
     <h2>Manual communication</h2>
+    <div role="group" aria-label="Quick phrases" id="board">
+      <button>Please give me time</button><button>Yes</button><button>No</button><button>Please repeat that</button><button>I need a break</button>
+    </div>
     <label
       >Phrase or self-reported feeling
       <input id="manual" maxlength="80" /></label
@@ -82,15 +89,18 @@
   </section>
   <section>
     <h2>Speaker review</h2>
-    <div id="choices"></div>
+    <label>Review time <select id="reviewTime"><option value="30000">30 seconds</option><option value="90000">90 seconds</option><option value="0">Until I decide</option></select></label>
+    <div id="choices" aria-label="Candidate phrases"></div>
     <button id="reject">Reject</button>
   </section>
   <section>
     <h2>Confirmed caption</h2>
+    <button hidden id="connectLens">Connect caption display</button>
+    <p role="status" id="delivery"></p>
     <label
       ><input type="checkbox" id="speak" />Read confirmed captions aloud using a
       local device voice</label
-    ><output id="caption" aria-live="polite"></output>
+    ><output id="caption" aria-live="polite"></output><button id="erase">Clear caption</button>
   </section>
   <script type="module" src="/web/app.js"></script>
 </html>
