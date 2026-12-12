@@ -230,12 +230,39 @@ async function tick(token) {
     }
   }
 }
-function begin(mode) {
+function resetMetrics() {
+  trials = hits = covered = 0;
+  el("metrics").textContent = "";
+}
+function changedModel() { resetMetrics(); renderPhrases(); }
+function renderPhrases() {
+  const list = el("phraseList");
+  list.replaceChildren();
+  for (const item of model.list()) {
+    const row = document.createElement("li");
+    row.append(document.createTextNode(item.label + " · " + item.count + " take(s) "));
+    const button = (text, action) => {
+      const b=document.createElement("button");
+      b.textContent=text; b.setAttribute("aria-label",text+" "+item.label);
+      b.onclick=action; row.append(b);
+    };
+    button("Delete", () => {
+      capture=null; session.clear(); model.delete(item.label); changedModel(); render();
+      status("Deleted "+item.label+".");
+    });
+    button("Re-record", () => begin("replace", item.label));
+    list.append(row);
+  }
+  if (!list.children.length) {
+    const row=document.createElement("li"); row.textContent="No trained phrases."; list.append(row);
+  }
+}
+function begin(mode, selectedLabel) {
   if (!session.active) {
     status("Start the camera with speaker consent first.");
     return;
   }
-  const label = el("label").value.trim();
+  const label = selectedLabel ?? el("label").value.trim();
   if (mode !== "predict" && !label) {
     status("Enter the expected phrase.");
     return;
@@ -257,10 +284,10 @@ function finish() {
   const { mode, label, frames, start } = capture;
   capture = null;
   try {
-    if (mode === "train") {
-      model.train(label, frames);
-      trials = hits = covered = 0;
-      el("metrics").textContent = "";
+    if (mode === "train" || mode === "replace") {
+      if (mode === "replace") model.replace(label, frames);
+      else model.train(label, frames);
+      changedModel();
       status(
         "Saved " +
           model.count(label) +
@@ -335,6 +362,7 @@ el("consent").onchange = () => {
   if (!el("consent").checked) {
     stop();
     model = new Dictionary();
+    renderPhrases();
     session.caption = "";
     window.speechSynthesis?.cancel();
     el("speak").checked = false;
@@ -355,3 +383,5 @@ mountBoard(phrase => {
   offer(phrase === null ? [] : [phrase], phrase !== null);
 });
 el("reviewTime").onchange = () => { if (session.pending.length) offer([...session.pending]); };
+
+renderPhrases();

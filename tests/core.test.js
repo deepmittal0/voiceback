@@ -99,3 +99,18 @@ test("phrase labels ignore case and Unicode whitespace, with readable original t
   d.train("Yes", seq(1)); d.train("yes", seq(1));
   assert.equal(d.infer(seq(0)).ranked[0].label, "Please Wait");
 });
+
+
+test("phrase manager lists, atomically re-records and deletes by canonical label", () => {
+  const d = trained();
+  assert.deepEqual(d.list()[1], {label:"phrase 1", count:2});
+  assert.throws(() => d.replace("PHRASE1", []));
+  assert.equal(d.count("phrase1"), 2);
+  d.replace("PHRASE1", seq(1.05));
+  assert.equal(d.count("phrase1"), 1);
+  d.train("phrase 1", seq(1.06));
+  assert.equal(d.infer(seq(1.06)).ranked[0].label,"phrase 1");
+  assert.equal(d.delete(" PHRASE1 "), true);
+  assert.equal(d.count("phrase 1"), 0);
+  assert.equal(d.list().length,2);
+});

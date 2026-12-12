@@ -36,6 +36,20 @@ export class Dictionary {
   labels = new Map();
   count(label) { return this.samples.get(labelKey(label))?.length ?? 0; }
   display(label) { return this.labels.get(labelKey(label)); }
+  list() {
+    return [...this.labels].map(([key, label]) => ({label, count:this.samples.get(key).length}));
+  }
+  delete(label) {
+    const key = labelKey(label);
+    this.labels.delete(key);
+    return this.samples.delete(key);
+  }
+  replace(label, frames) {
+    const key = labelKey(label);
+    if (!this.samples.has(key)) throw Error("Phrase no longer exists.");
+    const sample = normalize(frames); // Validate before replacing any saved take.
+    this.samples.set(key, [sample]);
+  }
   train(label, frames) {
     const text = displayLabel(label), key = labelKey(text);
     const sample = normalize(frames);
