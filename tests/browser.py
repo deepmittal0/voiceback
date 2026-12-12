@@ -23,6 +23,7 @@ with sync_playwright() as p:
     page.check("#consent")
     page.click("#camera")
     page.wait_for_function("document.querySelector('#status').textContent.includes('Camera active')",timeout=120000)
+    page.click("#tabTrain")
     page.click("#predict")
     page.wait_for_function("document.querySelector('#status').textContent.includes('valid landmark frames')",timeout=60000)
     page.evaluate("window.testTrack=document.querySelector('video').srcObject.getTracks()[0]")
