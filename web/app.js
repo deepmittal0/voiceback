@@ -1,0 +1,307 @@
+import { glasses, nextGlassesFrame } from "./glasses.js";
+import { Conversation, Dictionary, features, sign } from "./core.js";
+const el = (id) => document.getElementById(id);
+const session = new Conversation();
+let model = new Dictionary(),
+  stream,
+  generation = 0,
+  capture,
+  models,
+  lastFrame = -1,
+  trials = 0,
+  hits = 0,
+  covered = 0;
+const status = (message) => (el("status").textContent = message);
+function render() {
+  const box = el("choices");
+  box.replaceChildren();
+  session.pending.forEach((label, i) => {
+    const b = document.createElement("button");
+    b.textContent = "Confirm " + (i + 1) + " · " + label;
+    b.onclick = () => {
+      session.confirm(i);
+      render();
+      publish();
+    };
+    box.append(b);
+  });
+  el("caption").textContent = session.caption;
+}
+function publish() {
+  window.webkit?.messageHandlers?.confirmedCaption?.postMessage(
+    session.caption,
+  );
+  if (!el("speak").checked) return;
+  const synth = window.speechSynthesis;
+  const voice = synth
+    ?.getVoices()
+    .find((v) => v.localService && v.lang.startsWith("en"));
+  if (!voice) {
+    status("No local English voice available. Caption shown.");
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(session.caption);
+  utterance.voice = voice;
+  synth.cancel();
+  synth.speak(utterance);
+}
+let useGlasses = false,
+  lastGlassesFrame = 0;
+el("sourceLabel").hidden = !glasses;
+el("source").onchange = () => stop();
+function stop() {
+  if (useGlasses) glasses.postMessage("stop").catch(() => {});
+  useGlasses = false;
+  el("preview").hidden = true;
+  el("preview").removeAttribute("src");
+  generation++;
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  el("video").srcObject = null;
+  capture = null;
+  session.pause();
+  lastFrame = -1;
+  render();
+  status("Camera paused.");
+}
+async function start() {
+  stop();
+  const token = generation;
+  if (!el("consent").checked) {
+    status("Speaker consent is required.");
+    return;
+  }
+  try {
+    if (!models) {
+      const { FilesetResolver, FaceLandmarker, HandLandmarker } = await import(
+        "/assets/vision.mjs"
+      );
+      const resolver = await FilesetResolver.forVisionTasks("/assets/wasm");
+      const options = (name) => ({
+        baseOptions: { modelAssetPath: "/assets/" + name + ".task" },
+        runningMode: "VIDEO",
+      });
+      const face = await FaceLandmarker.createFromOptions(resolver, {
+        ...options("face_landmarker"),
+        numFaces: 2,
+      });
+      let hand;
+      try {
+        hand = await HandLandmarker.createFromOptions(resolver, {
+          ...options("hand_landmarker"),
+          numHands: 1,
+        });
+      } catch (e) {
+        face.close();
+        throw e;
+      }
+      if (token !== generation) {
+        face.close();
+        hand.close();
+        return;
+      }
+      models = { face, hand };
+    }
+    if (token !== generation) return;
+    useGlasses = Boolean(glasses && el("source").value === "glasses");
+    if (useGlasses) {
+      await glasses.postMessage("start");
+      lastGlassesFrame = performance.now();
+    } else {
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { width: 640, height: 480 },
+      });
+      if (token !== generation) {
+        s.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      stream = s;
+      el("video").srcObject = s;
+      s.getVideoTracks()[0].onended = stop;
+      await el("video").play();
+    }
+    if (token !== generation) return;
+    session.active = true;
+    status("Camera active. One speaker in view.");
+    requestAnimationFrame(() => tick(token));
+  } catch (e) {
+    if (token === generation) {
+      stop();
+      status(
+        "Camera unavailable. " +
+          e.message +
+          " Manual communication is available.",
+      );
+    }
+  }
+}
+async function tick(token) {
+  if (token !== generation || !session.active) return;
+  try {
+    let v = el("video");
+    if (useGlasses) {
+      v = await nextGlassesFrame();
+      if (token !== generation) return;
+      if (v) {
+        lastGlassesFrame = performance.now();
+        el("preview").src = v.src;
+        el("preview").hidden = false;
+      } else if (performance.now() - lastGlassesFrame > 3000)
+        throw Error("Glasses stopped delivering frames.");
+    }
+    const now = performance.now();
+    if (
+      v &&
+      (useGlasses || (v.readyState >= 2 && v.currentTime !== lastFrame))
+    ) {
+      lastFrame = v.currentTime;
+      const faces = models.face.detectForVideo(v, now).faceLandmarks;
+      const hands = models.hand.detectForVideo(v, now).landmarks;
+      const f = features(faces[0], hands[0]);
+      if (faces.length > 1) {
+        capture = null;
+        session.clear();
+        render();
+        status("Multiple faces. Capture cancelled.");
+      } else if (capture) {
+        if (f) capture.frames.push(f);
+        if (now - capture.start >= 1600) finish();
+      } else if (session.pending.length) {
+        const before = session.pending.length,
+          g = sign(hands[0]);
+        session.gesture(g, now);
+        if (before && !session.pending.length) {
+          render();
+          if (g === "one" || g === "two") publish();
+        }
+      }
+    }
+    requestAnimationFrame(() => tick(token));
+  } catch (e) {
+    if (token === generation) {
+      stop();
+      status(e.message);
+    }
+  }
+}
+function begin(mode) {
+  if (!session.active) {
+    status("Start the camera with speaker consent first.");
+    return;
+  }
+  const label = el("label").value.trim();
+  if (mode !== "predict" && !label) {
+    status("Enter the expected phrase.");
+    return;
+  }
+  if (
+    mode === "score" &&
+    ([...model.samples].filter(([, v]) => v.length >= 2).length < 3 ||
+      (model.samples.get(label)?.length || 0) < 2)
+  ) {
+    status("Train three phrases and select an enrolled label.");
+    return;
+  }
+  session.clear();
+  render();
+  capture = { mode, label, frames: [], start: performance.now() };
+  status("Perform the phrase now.");
+}
+function finish() {
+  const { mode, label, frames, start } = capture;
+  capture = null;
+  try {
+    if (mode === "train") {
+      model.train(label, frames);
+      trials = hits = covered = 0;
+      el("metrics").textContent = "";
+      status(
+        "Saved " +
+          model.samples.get(label).length +
+          " examples of " +
+          label +
+          " in memory.",
+      );
+      return;
+    }
+    const t = performance.now(),
+      result = model.infer(frames);
+    if (mode === "score") {
+      trials++;
+      if (!result.abstain) {
+        covered++;
+        if (result.ranked.some((x) => x.label === label)) hits++;
+      }
+      el("metrics").textContent =
+        "Held-out top-two including abstentions: " +
+        hits +
+        "/" +
+        trials +
+        " · covered " +
+        covered +
+        "/" +
+        trials;
+    } else if (!result.abstain)
+      session.offer(result.ranked.map((x) => x.label));
+    status(
+      (result.abstain
+        ? "Uncertain. Use manual communication."
+        : "Review candidates.") +
+        " Similarity " +
+        result.similarity.toFixed(2) +
+        " · classifier " +
+        (performance.now() - t).toFixed(1) +
+        " ms · capture to decision " +
+        Math.round(performance.now() - start) +
+        " ms.",
+    );
+    render();
+  } catch (e) {
+    if (mode === "score") {
+      trials++;
+      el("metrics").textContent =
+        "Held-out top-two including abstentions: " +
+        hits +
+        "/" +
+        trials +
+        " · covered " +
+        covered +
+        "/" +
+        trials;
+    }
+    status(e.message);
+  }
+}
+el("camera").onclick = start;
+el("pause").onclick = stop;
+for (const mode of ["train", "predict", "score"])
+  el(mode).onclick = () => begin(mode);
+el("reject").onclick = () => {
+  session.clear();
+  render();
+};
+el("draft").onclick = () => {
+  capture = null;
+  const label = el("manual").value.trim();
+  session.offer(label ? [label] : []);
+  render();
+};
+el("consent").onchange = () => {
+  if (!el("consent").checked) {
+    stop();
+    model = new Dictionary();
+    session.caption = "";
+    window.speechSynthesis?.cancel();
+    el("speak").checked = false;
+    trials = hits = covered = 0;
+    el("metrics").textContent = "";
+    el("manual").value = el("label").value = "";
+    render();
+    status("Consent withdrawn. Session data cleared.");
+  }
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stop();
+});
+window.addEventListener("pagehide", stop);

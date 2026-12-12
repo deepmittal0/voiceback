@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Dictionary, Conversation, features, sign } from "../web/core.js";
+const seq = (base, n = 12) =>
+  Array.from({ length: n }, (_, i) =>
+    Array(8).fill(base + (i / (n - 1)) * 0.1),
+  );
+const trained = () => {
+  const d = new Dictionary();
+  for (const x of [0, 1, 2])
+    for (const off of [0, 0.01]) d.train("phrase " + x, seq(x + off));
+  return d;
+};
+test("ranks held-out synthetic sequence at a different speed", () => {
+  const r = trained().infer(seq(1.02, 21));
+  assert.equal(r.abstain, false);
+  assert.equal(r.ranked[0].label, "phrase 1");
+});
+test("unknown, ambiguous, and undertrained abstain", () => {
+  const d = trained();
+  assert.ok(d.infer(seq(8)).abstain);
+  d.train("duplicate", seq(0));
+  d.train("duplicate", seq(0));
+  assert.ok(d.infer(seq(0)).abstain);
+  assert.ok(new Dictionary().infer(seq(0)).abstain);
+});
+test("malformed input rejected", () => {
+  const d = trained();
+  for (const bad of [[], seq(NaN), [[1, 2]], seq(1, 181)])
+    assert.throws(() => d.infer(bad));
+  assert.throws(() => d.train(" ", seq(1)));
+});
+test("pending is private, neutral then continuous hold required", () => {
+  const s = new Conversation();
+  s.active = true;
+  s.offer(["a", "b"]);
+  for (const t of [0, 600]) s.gesture("one", t);
+  assert.equal(s.caption, "");
+  s.gesture("", 610);
+  s.gesture("two", 620);
+  s.gesture("two", 870);
+  s.gesture("two", 1119);
+  assert.equal(s.caption, "");
+  s.gesture("two", 1120);
+  assert.equal(s.caption, "b");
+});
+test("reject and pause invalidate drafts", () => {
+  const s = new Conversation();
+  s.active = true;
+  s.offer(["a"]);
+  s.gesture("", 0);
+  s.gesture("reject", 2);
+  s.gesture("reject", 252);
+  s.gesture("reject", 502);
+  assert.equal(s.confirm(0), false);
+  s.offer(["b"]);
+  s.pause();
+  assert.equal(s.confirm(0), false);
+});
+test("empty landmarks and manual AAC", () => {
+  assert.equal(features(null, null), null);
+  assert.equal(sign(null), "");
+  const s = new Conversation();
+  s.offer(["I feel calm"]);
+  assert.ok(s.confirm(0));
+  assert.equal(s.caption, "I feel calm");
+});
+
+test("a long tracking gap cannot count as a held gesture", () => {
+  const s = new Conversation();
+  s.active = true;
+  s.offer(["yes"]);
+  s.gesture("", 0);
+  s.gesture("one", 10);
+  s.gesture("one", 2010);
+  assert.equal(s.caption, "");
+});

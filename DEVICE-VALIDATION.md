@@ -1,0 +1,12 @@
+# iPhone and Meta Ray-Ban Display validation
+
+Record iPhone model and iOS version, Xcode build, DAT version, glasses and Meta AI versions, display firmware, battery levels, input source and lighting. Record counts and durations only. Obtain the speaker's consent separately from OS camera permission.
+
+- [ ] Generate the Xcode project, resolve DAT 1.1.1, build and sign. Register via Meta AI. Check denied permission and app return. Record compiler diagnostics or SDK errors.
+- [ ] Use the official sample preview from its Samples tab to verify the Apple/DAT environment. On a paired device, open Voiceback and confirm a manual caption. Observe the exact text on the physical lens. Reject a different phrase and verify the lens receives no replacement.
+- [ ] Check both input choices. With glasses selected, cover the iPhone lens, then the glasses lens. Verify the preview follows the selected camera. Check changing source, backgrounding and privacy pause. Verify the physical camera indicator stops and stale frames or drafts cannot be used after restart.
+- [ ] Verify permission denial, disconnect during capture, closed hinges, glasses reconnect, outdated firmware warning, multiple faces, no landmarks and absent local audio voice. Confirm manual communication remains available. Verify that phone-only captions still work with no lens connection.
+- [ ] Enroll ten distinguishable phrases from the consenting speaker. Use at least three training takes per phrase; freeze training, randomize the prompts, and collect at least ten separate held-out attempts per phrase. Include quiet and moving backgrounds and normal lighting variation. Include unknown phrases in a separate abstention cohort.
+- [ ] Log top-two hits / all intended trials, accepted / all trials, wrong accepted suggestions and intentional or accidental confirmations. Count canceled attempts in the external denominator. Record one-finger, two-finger, thumbs-down and touch separately. Test held-over, interrupted and occluded gestures.
+- [ ] Measure capture-to-candidate and confirm-to-visible-lens separately with a stopwatch or authorized instrumentation. Also measure whole-turn latency and report p50/p95, sample size and any skipped trials. Observe potential main-thread stalls and JPEG decode overhead during a longer conversation.
+- [ ] Withdraw consent and start a new session. Verify prior training is gone. Test the new session with airplane mode and Bluetooth enabled where supported. Verify speaker controls with VoiceOver and a physical switch. Record any failures before distribution.

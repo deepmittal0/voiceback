@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Voiceback</title
+  ><style>
+    body {
+      font: 18px system-ui;
+      color: #172b34;
+      background: #f7faf9;
+      margin: auto;
+      max-width: 44rem;
+      padding: 1rem;
+    }
+    section {
+      border-top: 1px solid #adc5bf;
+      padding: 1rem 0;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 0.55rem;
+      margin: 0.2rem;
+    }
+    button {
+      background: #164e46;
+      color: white;
+      border: 0;
+      border-radius: 0.4rem;
+    }
+    video {
+      display: block;
+      width: 12rem;
+    }
+    output {
+      display: block;
+      font-size: 1.7rem;
+    }
+    label {
+      display: block;
+    }
+  </style>
+  <h1>Voiceback</h1>
+  <p>Speaker controls · personalized phrase dictionary</p>
+  <section>
+    <label
+      ><input type="checkbox" id="consent" />I agree to local camera processing
+      and in-memory training for this session.</label
+    ><label id="sourceLabel" hidden
+      >Camera source
+      <select id="source">
+        <option value="glasses">Display glasses</option>
+        <option value="phone">iPhone</option>
+      </select></label
+    ><button id="camera">Start camera</button
+    ><button id="pause">Privacy pause</button
+    ><video id="video" autoplay muted playsinline></video
+    ><img id="preview" hidden width="192" alt="Glasses camera preview" />
+    <p id="status" role="status">
+      Camera off. Manual communication is available.
+    </p>
+  </section>
+  <section>
+    <h2>Phrase practice</h2>
+    <label>Phrase <input id="label" maxlength="80" /></label
+    ><button id="train">Record training example</button
+    ><button id="predict">Recognize phrase</button
+    ><button id="score">Record held-out trial</button>
+    <p>
+      Perform one phrase for 1.6 seconds. Record two examples per phrase. Use
+      three or more phrases for a meaningful top-two trial.
+    </p>
+    <p id="metrics"></p>
+  </section>
+  <section>
+    <h2>Manual communication</h2>
+    <label
+      >Phrase or self-reported feeling
+      <input id="manual" maxlength="80" /></label
+    ><button id="draft">Prepare phrase</button>
+  </section>
+  <section>
+    <h2>Speaker review</h2>
+    <div id="choices"></div>
+    <button id="reject">Reject</button>
+  </section>
+  <section>
+    <h2>Confirmed caption</h2>
+    <label
+      ><input type="checkbox" id="speak" />Read confirmed captions aloud using a
+      local device voice</label
+    ><output id="caption" aria-live="polite"></output>
+  </section>
+  <script type="module" src="/web/app.js"></script>
+</html>

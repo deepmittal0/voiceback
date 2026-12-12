@@ -1,0 +1,21 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  local-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci && npm test && npm run setup
+      - run: python -m pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
+      - run: |
+          node server.js &
+          trap 'kill $!' EXIT
+          python tests/browser.py
+          python tests/positive.py
+          python tests/transport.py
+          node tests/benchmark.js
