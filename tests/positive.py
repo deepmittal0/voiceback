@@ -9,7 +9,7 @@ with sync_playwright() as p:
     fixture=Path(__file__).with_name("fixture.mjs").read_text()
     page.route("**/assets/vision.mjs",lambda route:route.fulfill(body=fixture,content_type="text/javascript"))
     page.goto("http://127.0.0.1:4173")
-    page.evaluate("window.sent=[];window.webkit={messageHandlers:{confirmedCaption:{postMessage:s=>sent.push(s)}}}")
+    page.evaluate("window.sent=[];window.webkit={messageHandlers:{confirmedCaption:{postMessage:async m=>{if(m.action==='show')sent.push(m.phrase);return true}}}}")
     page.check("#consent");page.click("#camera")
     page.wait_for_function("document.querySelector('#status').textContent.includes('Camera active')")
     for i,label in enumerate(["Hello","Water","Rest"]):

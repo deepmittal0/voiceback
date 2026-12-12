@@ -9,7 +9,7 @@ with sync_playwright() as p:
       const blank=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
       window.webkit={messageHandlers:{
         glassesCamera:{postMessage:async action=>{calls.push(action);return action==='frame'?blank:true}},
-        confirmedCaption:{postMessage:s=>lens.push(s)}
+        confirmedCaption:{postMessage:async m=>{if(m.action==="show")lens.push(m.phrase);return true}}
       }};""")
     fixture=Path(__file__).with_name("fixture.mjs").read_text()
     page.route("**/assets/vision.mjs",lambda r:r.fulfill(body=fixture,content_type="text/javascript"))

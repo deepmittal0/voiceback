@@ -61,11 +61,18 @@ export class Conversation {
     this.last = "";
     this.since = 0;
   }
-  offer(labels) {
+  offer(labels, duration = Infinity, now = performance.now()) {
     this.clear();
     this.pending = labels.slice(0, 2);
+    this.expires = now + duration;
   }
-  confirm(index) {
+  expire(now = performance.now()) {
+    if (!this.pending.length || now < this.expires) return false;
+    this.clear();
+    return true;
+  }
+  confirm(index, now = performance.now()) {
+    if (this.expire(now)) return false;
     if (!this.pending[index]) return false;
     this.caption = this.pending[index];
     this.clear();
@@ -76,7 +83,7 @@ export class Conversation {
     this.clear();
   }
   gesture(value, time) {
-    if (!this.active || !this.pending.length) return;
+    if (!this.active || this.expire(time) || !this.pending.length) return false;
     if (!value) {
       this.armed = true;
       this.last = "";
@@ -92,7 +99,8 @@ export class Conversation {
     }
     if (time - this.since < 500) return;
     if (value === "reject") this.clear();
-    else this.confirm(value === "one" ? 0 : 1);
+    else if (value === "one" || value === "two") return this.confirm(value === "one" ? 0 : 1, time);
+    return false;
   }
 }
 export function features(face, hand) {
