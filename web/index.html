@@ -87,6 +87,9 @@
     <details><summary>Manage trained phrases</summary>
       <p>Re-record replaces old takes only after a valid capture. Add another take before using the phrase again.</p>
       <ul id="phraseList" aria-label="Trained phrases"></ul>
+      <p>Record everyday idle or non-phrase movements separately. Two takes enable matching; stillness always abstains.</p>
+      <button id="rest">Record rest / not a phrase</button><button id="clearRest">Delete rest takes</button>
+      <output id="restCount"></output>
       <fieldset><legend>Optional encrypted phrase vault</legend>
         <label>Passphrase <input id="vaultPass" type="password" autocomplete="new-password" maxlength="256"></label>
         <button id="vaultOpen">Unlock or prepare to save</button>

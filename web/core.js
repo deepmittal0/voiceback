@@ -52,11 +52,12 @@ function displayLabel(label) {
 export class Dictionary {
   samples = new Map();
   labels = new Map();
+  rests = [];
   count(label) { return this.samples.get(labelKey(label))?.length ?? 0; }
   display(label) { return this.labels.get(labelKey(label)); }
-  snapshot() { return {schema:3, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
+  snapshot() { return {schema:4, rests:this.rests, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
   static fromSnapshot(data) {
-    if(data?.schema!==3 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
+    if(data?.schema!==4 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
     const dictionary=new Dictionary();
     for(const {label,takes} of data.phrases){
       const cleaned=displayLabel(label),key=labelKey(cleaned);
@@ -64,6 +65,8 @@ export class Dictionary {
       dictionary.labels.set(key,cleaned);
       dictionary.samples.set(key,takes.map(t=>checkFrames(t,5,61)));
     }
+    if(!Array.isArray(data.rests)||data.rests.length>30)throw Error("Invalid rest takes.");
+    dictionary.rests=data.rests.map(t=>checkFrames(t,5,61));
     return dictionary;
   }
   list() {
@@ -88,8 +91,15 @@ export class Dictionary {
     if (!this.labels.has(key)) this.labels.set(key, text);
     this.samples.set(key, [...(this.samples.get(key) || []), sample]);
   }
+  trainRest(frames) {
+    if(this.rests.length>=30)throw Error("Rest take limit reached.");
+    const clipped=trimMotion(frames);
+    this.rests.push(clipped.length>=5?clipped:thin(frames));
+  }
+  clearRest(){this.rests=[];}
   infer(frames) {
-    const seq = prepare(frames);
+    const seq=trimMotion(frames);
+    if(seq.length<5)return {ranked:[],abstain:true,similarity:0,reason:"rest"};
     const ranked = [...this.samples]
       .filter(([, v]) => v.length >= 2)
       .map(([label, v]) => ({
@@ -99,6 +109,9 @@ export class Dictionary {
       .sort((a, b) => a.d - b.d);
     const first = ranked[0],
       second = ranked[1];
+    const negative=this.rests.length>=2?Math.min(...this.rests.map(t=>dtw(t,seq))):Infinity;
+    if(negative<=0.145 && (!first||negative<=first.d+0.012))
+      return {ranked:[],abstain:true,similarity:0,reason:"rest"};
     const abstain = !second || first.d > 0.145 || second.d - first.d < 0.012;
     return {
       ranked: ranked.slice(0, 2),

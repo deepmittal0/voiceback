@@ -141,3 +141,17 @@ test("motion trim removes idle bookends and DTW tolerates uneven timing",()=>{
  assert.ok(dtw(trimMotion(uneven),t)<0.035);
  assert.ok(dtw(t,seq(2))>0.5);
 });
+
+
+test("rest is an explicit negative class and is never offered as a caption",()=>{
+ const d=trained();
+ d.trainRest(seq(1,11));d.trainRest(seq(1.01,14));
+ const negative=d.infer(seq(1.01,20));
+ assert.deepEqual(negative.ranked,[]);assert.equal(negative.reason,"rest");
+ const idle=d.infer(Array(12).fill(seq(0)[0]));
+ assert.equal(idle.reason,"rest");assert.equal(idle.abstain,true);
+ assert.equal(d.infer(seq(2)).ranked[0].label,"phrase 2");
+ const restored=Dictionary.fromSnapshot(d.snapshot());assert.equal(restored.rests.length,2);
+ assert.equal(restored.infer(seq(1)).reason,"rest");
+ restored.clearRest();assert.equal(restored.rests.length,0);
+});

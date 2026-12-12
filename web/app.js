@@ -237,6 +237,7 @@ function resetMetrics() {
 }
 function changedModel() { resetMetrics(); renderPhrases(); }
 function renderPhrases() {
+  el("restCount").textContent = model.rests.length + " rest / non-phrase take(s)";
   const list = el("phraseList");
   list.replaceChildren();
   for (const item of model.list()) {
@@ -264,7 +265,7 @@ function begin(mode, selectedLabel) {
     return;
   }
   const label = selectedLabel ?? el("label").value.trim();
-  if (mode !== "predict" && !label) {
+  if (mode !== "predict" && mode !== "rest" && !label) {
     status("Enter the expected phrase.");
     return;
   }
@@ -285,6 +286,11 @@ function finish() {
   const { mode, label, frames, start } = capture;
   capture = null;
   try {
+    if(mode==="rest"){
+      model.trainRest(frames);changedModel();
+      status("Saved a non-phrase example. Rest examples can never become captions.");
+      return;
+    }
     if (mode === "train" || mode === "replace") {
       if (mode === "replace") model.replace(label, frames);
       else model.train(label, frames);
@@ -319,7 +325,7 @@ function finish() {
       offer(result.ranked.map((x) => x.label));
     status(
       (result.abstain
-        ? "Uncertain. Use manual communication."
+        ? (result.reason==="rest" ? "Uncertain. Rest or non-phrase detected; use manual communication." : "Uncertain. Use manual communication.")
         : "Review candidates.") +
         " Similarity " +
         result.similarity.toFixed(2) +
@@ -348,8 +354,9 @@ function finish() {
 }
 el("camera").onclick = start;
 el("pause").onclick = stop;
-for (const mode of ["train", "predict", "score"])
+for (const mode of ["train", "predict", "score", "rest"])
   el(mode).onclick = () => begin(mode);
+el("clearRest").onclick = () => {capture=null;session.clear();model.clearRest();changedModel();render();status("Deleted rest takes.");};
 el("reject").onclick = () => {
   session.clear();
   render();
