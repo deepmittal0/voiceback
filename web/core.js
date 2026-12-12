@@ -23,21 +23,31 @@ function distance(a, b) {
       (steps * 8),
   );
 }
+export const labelKey = label => typeof label === "string" ?
+  label.normalize("NFKC").toLowerCase().replace(/\s+/gu, "") : "";
+function displayLabel(label) {
+  const text = typeof label === "string" ? label.trim().replace(/\s+/gu," ") : "";
+  if (!text || text.length > 80 || !labelKey(text))
+    throw Error("Enter a phrase of 1–80 characters.");
+  return text;
+}
 export class Dictionary {
   samples = new Map();
+  labels = new Map();
+  count(label) { return this.samples.get(labelKey(label))?.length ?? 0; }
+  display(label) { return this.labels.get(labelKey(label)); }
   train(label, frames) {
-    label = label.trim();
-    if (!label || label.length > 80)
-      throw Error("Enter a phrase of 1–80 characters.");
+    const text = displayLabel(label), key = labelKey(text);
     const sample = normalize(frames);
-    this.samples.set(label, [...(this.samples.get(label) || []), sample]);
+    if (!this.labels.has(key)) this.labels.set(key, text);
+    this.samples.set(key, [...(this.samples.get(key) || []), sample]);
   }
   infer(frames) {
     const seq = normalize(frames);
     const ranked = [...this.samples]
       .filter(([, v]) => v.length >= 2)
       .map(([label, v]) => ({
-        label,
+        label: this.labels.get(label),
         d: Math.min(...v.map((x) => distance(x, seq))),
       }))
       .sort((a, b) => a.d - b.d);

@@ -1,7 +1,7 @@
 import { mountSignals } from "./signals.js";
 import { mountBoard } from "./board.js";
 import { glasses, nextGlassesFrame } from "./glasses.js";
-import { Conversation, Dictionary, features, sign } from "./core.js";
+import { Conversation, Dictionary, features, sign, labelKey } from "./core.js";
 const el = (id) => document.getElementById(id);
 const session = new Conversation();
 const signals = mountSignals();
@@ -243,7 +243,7 @@ function begin(mode) {
   if (
     mode === "score" &&
     ([...model.samples].filter(([, v]) => v.length >= 2).length < 3 ||
-      (model.samples.get(label)?.length || 0) < 2)
+      model.count(label) < 2)
   ) {
     status("Train three phrases and select an enrolled label.");
     return;
@@ -263,9 +263,9 @@ function finish() {
       el("metrics").textContent = "";
       status(
         "Saved " +
-          model.samples.get(label).length +
+          model.count(label) +
           " examples of " +
-          label +
+          model.display(label) +
           " in memory.",
       );
       return;
@@ -276,7 +276,7 @@ function finish() {
       trials++;
       if (!result.abstain) {
         covered++;
-        if (result.ranked.some((x) => x.label === label)) hits++;
+        if (result.ranked.some((x) => labelKey(x.label) === labelKey(label))) hits++;
       }
       el("metrics").textContent =
         "Held-out top-two including abstentions: " +

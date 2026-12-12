@@ -88,3 +88,14 @@ test("deadline rejects stale touch and gesture decisions", () => {
   s.offer(["accessible"],Infinity,0);
   assert.equal(s.confirm(0,100000),true);
 });
+
+
+test("phrase labels ignore case and Unicode whitespace, with readable original text", () => {
+  const d = new Dictionary();
+  d.train("  Please   Wait  ", seq(0));
+  d.train("pleaseWAIT", seq(0.01));
+  assert.equal(d.count("PLEASE\u00a0WAIT"), 2);
+  assert.equal(d.samples.size, 1);
+  d.train("Yes", seq(1)); d.train("yes", seq(1));
+  assert.equal(d.infer(seq(0)).ranked[0].label, "Please Wait");
+});
