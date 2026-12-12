@@ -66,6 +66,7 @@ struct VoicebackPhoneView: UIViewRepresentable {
     let display: DisplayViewModel
     let pulse = Pulse()
     let diary = Diary()
+    let phraseVault = PhraseVault()
     let glasses: GlassesCamera
     var server: AssetServer?
     var origin: URL?
@@ -119,6 +120,7 @@ struct VoicebackPhoneView: UIViewRepresentable {
     config.mediaTypesRequiringUserActionForPlayback = []
     config.websiteDataStore = .nonPersistent()
     let bridge = context.coordinator
+    config.userContentController.addScriptMessageHandler(bridge.phraseVault, contentWorld: .page, name: "phraseVault")
     config.userContentController.addScriptMessageHandler(bridge.diary, contentWorld: .page, name: "privateDiary")
     config.userContentController.addScriptMessageHandler(bridge.pulse, contentWorld: .page, name: "pulse")
     config.userContentController.addScriptMessageHandler(bridge.glasses, contentWorld: .page, name: "glassesCamera")
@@ -130,7 +132,7 @@ struct VoicebackPhoneView: UIViewRepresentable {
       let server = try AssetServer()
       bridge.server = server
       server.start { url in
-        Task { @MainActor in bridge.diary.origin = url; bridge.pulse.origin = url; bridge.origin = url; bridge.glasses.origin = url; view.load(URLRequest(url: url)) }
+        Task { @MainActor in bridge.phraseVault.origin = url; bridge.diary.origin = url; bridge.pulse.origin = url; bridge.origin = url; bridge.glasses.origin = url; view.load(URLRequest(url: url)) }
       }
     } catch { view.loadHTMLString("Local app could not start.", baseURL: nil) }
     return view
@@ -138,6 +140,7 @@ struct VoicebackPhoneView: UIViewRepresentable {
   func updateUIView(_ view: WKWebView, context: Context) {}
   static func dismantleUIView(_ view: WKWebView, coordinator: Bridge) {
     view.configuration.userContentController.removeScriptMessageHandler(forName: "confirmedCaption", contentWorld: .page)
+    view.configuration.userContentController.removeScriptMessageHandler(forName: "phraseVault", contentWorld: .page)
     view.configuration.userContentController.removeScriptMessageHandler(forName: "privateDiary", contentWorld: .page)
     coordinator.pulse.reset(notify:false)
     view.configuration.userContentController.removeScriptMessageHandler(forName:"pulse",contentWorld:.page)

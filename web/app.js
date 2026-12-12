@@ -1,3 +1,4 @@
+import { mountVault } from "./vault.js";
 import { mountSignals } from "./signals.js";
 import { mountBoard } from "./board.js";
 import { glasses, nextGlassesFrame } from "./glasses.js";
@@ -361,6 +362,7 @@ el("draft").onclick = () => {
 el("consent").onchange = () => {
   if (!el("consent").checked) {
     stop();
+    lockVault();
     model = new Dictionary();
     renderPhrases();
     session.caption = "";
@@ -374,7 +376,7 @@ el("consent").onchange = () => {
   }
 };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stop();
+  if (document.hidden) { stop(); lockVault(); }
 });
 window.addEventListener("pagehide", stop);
 
@@ -385,3 +387,8 @@ mountBoard(phrase => {
 el("reviewTime").onchange = () => { if (session.pending.length) offer([...session.pending]); };
 
 renderPhrases();
+const lockVault=mountVault({
+  snapshot:()=>model.snapshot(),
+  restore:snapshot=>{const incoming=Dictionary.fromSnapshot(snapshot);stop();model=incoming;changedModel();},
+  forget:()=>{stop();model=new Dictionary();changedModel();}
+});

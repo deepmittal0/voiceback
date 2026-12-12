@@ -17,7 +17,7 @@ app=args.destination/"DisplayAccess"
 site=app/"VoicebackSite"
 # Keep local recordings, stray files and development artifacts out of the phone bundle.
 resources = [
-    "web/index.html", "web/app.js", "web/core.js", "web/glasses.js", "web/board.js", "web/signals.js", "web/diary.js",
+    "web/index.html", "web/app.js", "web/core.js", "web/glasses.js", "web/board.js", "web/signals.js", "web/diary.js", "web/vault.js",
     "assets/vision.mjs", "assets/face_landmarker.task", "assets/hand_landmarker.task",
 ]
 for variant in ["internal", "nosimd_internal"]:
@@ -33,7 +33,7 @@ anchor="TabView(selection: $selectedTab) {"
 source=source.replace(anchor, anchor+'\n        VoicebackPhoneView(display: displayViewModel).tabItem { Label("Voiceback", systemImage: "captions.bubble") }.tag(AppTab.voiceback)')
 source=source.replace("case samples", "case voiceback\n    case samples",1).replace("AppTab = .samples","AppTab = .voiceback")
 assert "case voiceback" in source and "VoicebackPhoneView(display:" in source
-swift.write_text(source+"\n"+(root/"ios/PhoneView.swift").read_text()+"\n"+(root/"ios/Pulse.swift").read_text()+"\n"+(root/"ios/Diary.swift").read_text())
+swift.write_text(source+"\n"+(root/"ios/PhoneView.swift").read_text()+"\n"+(root/"ios/Pulse.swift").read_text()+"\n"+(root/"ios/Diary.swift").read_text()+"\n"+(root/"ios/PhraseVault.swift").read_text())
 pb=args.destination/"DisplayAccess.xcodeproj/project.pbxproj"
 s=pb.read_text()
 for anchor,line in [

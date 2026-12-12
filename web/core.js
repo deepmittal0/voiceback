@@ -36,6 +36,18 @@ export class Dictionary {
   labels = new Map();
   count(label) { return this.samples.get(labelKey(label))?.length ?? 0; }
   display(label) { return this.labels.get(labelKey(label)); }
+  snapshot() { return {schema:1, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
+  static fromSnapshot(data) {
+    if(data?.schema!==1 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
+    const dictionary=new Dictionary();
+    for(const {label,takes} of data.phrases){
+      const cleaned=displayLabel(label),key=labelKey(cleaned);
+      if(dictionary.samples.has(key)||!Array.isArray(takes)||!takes.length||takes.length>30)throw Error("Invalid model.");
+      dictionary.labels.set(key,cleaned);
+      dictionary.samples.set(key,takes.map(t=>normalize(t)));
+    }
+    return dictionary;
+  }
   list() {
     return [...this.labels].map(([key, label]) => ({label, count:this.samples.get(key).length}));
   }
@@ -53,6 +65,8 @@ export class Dictionary {
   train(label, frames) {
     const text = displayLabel(label), key = labelKey(text);
     const sample = normalize(frames);
+    if(!this.samples.has(key) && this.samples.size>=100) throw Error("Phrase limit reached.");
+    if(this.count(label)>=30) throw Error("Take limit reached. Re-record to replace old takes.");
     if (!this.labels.has(key)) this.labels.set(key, text);
     this.samples.set(key, [...(this.samples.get(key) || []), sample]);
   }

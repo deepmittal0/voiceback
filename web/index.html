@@ -87,6 +87,15 @@
     <details><summary>Manage trained phrases</summary>
       <p>Re-record replaces old takes only after a valid capture. Add another take before using the phrase again.</p>
       <ul id="phraseList" aria-label="Trained phrases"></ul>
+      <fieldset><legend>Optional encrypted phrase vault</legend>
+        <label>Passphrase <input id="vaultPass" type="password" autocomplete="new-password" maxlength="256"></label>
+        <button id="vaultOpen">Unlock or prepare to save</button>
+        <button id="vaultSave" disabled>Save encrypted phrases</button>
+        <button id="vaultLock">Lock and clear memory</button>
+        <label><input id="vaultConfirmDelete" type="checkbox">Confirm deletion of all phrase data</label>
+        <button id="vaultDelete">Delete all phrases</button>
+        <p id="vaultStatus" role="status"></p>
+      </fieldset>
     </details>
   </section>
   <section>
