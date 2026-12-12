@@ -4,7 +4,7 @@ import {newSalt,vaultKey,seal,unlock,vaultStore} from "../web/vault.js";
 import {Dictionary,features} from "../web/core.js";
 test("vault has ciphertext only, new nonce, wrong-password and tamper rejection", async()=>{
  const pass="example passphrase";const salt=newSalt(),key=await vaultKey(pass,salt);
- const d=new Dictionary();d.train("Private text",Array.from({length:12},()=>features(null,Array.from({length:21},(_,i)=>({x:i/50,y:i/90,z:0})))));
+ const d=new Dictionary();d.train("Private text",Array.from({length:12},(_,i)=>{const frame=features(null,Array.from({length:21},(_,j)=>({x:j/50,y:j/90,z:0})));frame[4]+=i*0.04;return frame;}));
  const snapshot=d.snapshot(),one=await seal(key,salt,snapshot),two=await seal(key,salt,snapshot);
  assert.notEqual(one.iv,two.iv);assert.ok(!JSON.stringify(one).includes("Private text"));
  assert.equal(Dictionary.fromSnapshot((await unlock(pass,one)).snapshot).count("private text"),1);

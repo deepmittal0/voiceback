@@ -1,28 +1,45 @@
 // Temporal nearest-template classifier. Each frame uses dimensionless local coordinates.
-const steps = 16;
 export const FEATURE_COUNT = 14;
-function normalize(frames) {
-  if (
-    frames.length < 8 ||
-    frames.length > 180 ||
-    !frames.every((f) => f.length === FEATURE_COUNT && f.every(Number.isFinite))
-  )
+const rms2=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0)/FEATURE_COUNT;
+function checkFrames(frames,min=8,max=180){
+  if(!Array.isArray(frames)||frames.length<min||frames.length>max||
+    !frames.every(f=>Array.isArray(f)&&f.length===FEATURE_COUNT&&f.every(Number.isFinite)))
     throw Error("Capture 8–180 valid landmark frames.");
-  return Array.from({ length: steps }, (_, i) => {
-    const t = (i * (frames.length - 1)) / (steps - 1),
-      a = Math.floor(t),
-      b = Math.ceil(t);
-    return frames[a].map((x, j) => x + (frames[b][j] - x) * (t - a));
-  });
+  return frames;
 }
-function distance(a, b) {
-  return Math.sqrt(
-    a.reduce(
-      (s, f, i) => s + f.reduce((u, x, j) => u + (x - b[i][j]) ** 2, 0),
-      0,
-    ) /
-      (steps * FEATURE_COUNT),
-  );
+const thin=frames=>frames.filter((_,i)=>i % Math.ceil(frames.length/60)===0||i===frames.length-1);
+export function trimMotion(frames){
+  checkFrames(frames);
+  const active=[];
+  for(let i=3;i<frames.length;i++)
+    if(rms2(frames[i],frames[i-3])>=0.010**2)active.push(i);
+  if(active.length<2 || active.at(-1)-active[0]<2)return [];
+  return thin(frames.slice(Math.max(0,active[0]-4),Math.min(frames.length,active.at(-1)+2)));
+}
+function prepare(frames){
+  const clipped=trimMotion(frames);
+  if(clipped.length<5)throw Error("Not enough motion. Repeat the phrase or use manual communication.");
+  return clipped;
+}
+export function dtw(a,b) {
+  const n=a.length,m=b.length;
+  if(!n||!m)return Infinity;
+  let old=new Float64Array(m+1).fill(Infinity),oldLen=new Float64Array(m+1);
+  old[0]=0;
+  const band=Math.max(3, Math.ceil(m*0.25));
+  for(let i=1;i<=n;i++){
+    const row=new Float64Array(m+1).fill(Infinity),len=new Float64Array(m+1);
+    const center=Math.round((i-1)*(m-1)/Math.max(1,n-1))+1;
+    for(let j=Math.max(1,center-band);j<=Math.min(m,center+band);j++){
+      const up=old[j],left=row[j-1],diag=old[j-1];
+      let prior=diag,count=oldLen[j-1];
+      if(up<prior){prior=up;count=oldLen[j];}
+      if(left<prior){prior=left;count=len[j-1];}
+      row[j]=prior+rms2(a[i-1],b[j-1]);len[j]=count+1;
+    }
+    old=row;oldLen=len;
+  }
+  return Math.sqrt(old[m]/Math.max(1,oldLen[m]));
 }
 export const labelKey = label => typeof label === "string" ?
   label.normalize("NFKC").toLowerCase().replace(/\s+/gu, "") : "";
@@ -37,15 +54,15 @@ export class Dictionary {
   labels = new Map();
   count(label) { return this.samples.get(labelKey(label))?.length ?? 0; }
   display(label) { return this.labels.get(labelKey(label)); }
-  snapshot() { return {schema:2, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
+  snapshot() { return {schema:3, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
   static fromSnapshot(data) {
-    if(data?.schema!==2 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
+    if(data?.schema!==3 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
     const dictionary=new Dictionary();
     for(const {label,takes} of data.phrases){
       const cleaned=displayLabel(label),key=labelKey(cleaned);
       if(dictionary.samples.has(key)||!Array.isArray(takes)||!takes.length||takes.length>30)throw Error("Invalid model.");
       dictionary.labels.set(key,cleaned);
-      dictionary.samples.set(key,takes.map(t=>normalize(t)));
+      dictionary.samples.set(key,takes.map(t=>checkFrames(t,5,61)));
     }
     return dictionary;
   }
@@ -60,29 +77,29 @@ export class Dictionary {
   replace(label, frames) {
     const key = labelKey(label);
     if (!this.samples.has(key)) throw Error("Phrase no longer exists.");
-    const sample = normalize(frames); // Validate before replacing any saved take.
+    const sample = prepare(frames); // Validate before replacing any saved take.
     this.samples.set(key, [sample]);
   }
   train(label, frames) {
     const text = displayLabel(label), key = labelKey(text);
-    const sample = normalize(frames);
+    const sample = prepare(frames);
     if(!this.samples.has(key) && this.samples.size>=100) throw Error("Phrase limit reached.");
     if(this.count(label)>=30) throw Error("Take limit reached. Re-record to replace old takes.");
     if (!this.labels.has(key)) this.labels.set(key, text);
     this.samples.set(key, [...(this.samples.get(key) || []), sample]);
   }
   infer(frames) {
-    const seq = normalize(frames);
+    const seq = prepare(frames);
     const ranked = [...this.samples]
       .filter(([, v]) => v.length >= 2)
       .map(([label, v]) => ({
         label: this.labels.get(label),
-        d: Math.min(...v.map((x) => distance(x, seq))),
+        d: Math.min(...v.map((x) => dtw(x, seq))),
       }))
       .sort((a, b) => a.d - b.d);
     const first = ranked[0],
       second = ranked[1];
-    const abstain = !second || first.d > 0.18 || second.d - first.d < 0.015;
+    const abstain = !second || first.d > 0.145 || second.d - first.d < 0.012;
     return {
       ranked: ranked.slice(0, 2),
       abstain,

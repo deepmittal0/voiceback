@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Dictionary, Conversation, features, sign, FEATURE_COUNT } from "../web/core.js";
+import { Dictionary, Conversation, features, sign, FEATURE_COUNT, trimMotion, dtw } from "../web/core.js";
 const seq = (base, n = 12) =>
   Array.from({ length: n }, (_, i) =>
     Array(FEATURE_COUNT).fill(base + (i / (n - 1)) * 0.1),
@@ -129,4 +129,15 @@ test("features are aspect-correct and include face-relative hand position and or
  const opposite=features(face,flipped,100,100);
  assert.ok(f.slice(10,13).every((x,i)=>Math.abs(x+opposite[10+i])<1e-10));
  assert.equal(features(face,null,100,100)[13],0);
+});
+
+
+test("motion trim removes idle bookends and DTW tolerates uneven timing",()=>{
+ const motion=seq(1,12),padded=[...Array(20).fill(motion[0]),...motion,...Array(20).fill(motion.at(-1))];
+ const t=trimMotion(padded);
+ assert.ok(t.length < padded.length/2);
+ assert.equal(trimMotion(Array(16).fill(motion[0])).length,0);
+ const uneven=motion.flatMap((f,i)=>Array(i<5?3:1).fill(f));
+ assert.ok(dtw(trimMotion(uneven),t)<0.035);
+ assert.ok(dtw(t,seq(2))>0.5);
 });
