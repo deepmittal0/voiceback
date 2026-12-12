@@ -64,6 +64,7 @@ struct VoicebackPhoneView: UIViewRepresentable {
   let display: DisplayViewModel
   @MainActor final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     let display: DisplayViewModel
+    let pulse = Pulse()
     let glasses: GlassesCamera
     var server: AssetServer?
     var origin: URL?
@@ -117,15 +118,17 @@ struct VoicebackPhoneView: UIViewRepresentable {
     config.mediaTypesRequiringUserActionForPlayback = []
     config.websiteDataStore = .nonPersistent()
     let bridge = context.coordinator
+    config.userContentController.addScriptMessageHandler(bridge.pulse, contentWorld: .page, name: "pulse")
     config.userContentController.addScriptMessageHandler(bridge.glasses, contentWorld: .page, name: "glassesCamera")
     config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "confirmedCaption")
     let view = WKWebView(frame: .zero, configuration: config)
     view.navigationDelegate = bridge
+    bridge.pulse.view = view
     do {
       let server = try AssetServer()
       bridge.server = server
       server.start { url in
-        Task { @MainActor in bridge.origin = url; bridge.glasses.origin = url; view.load(URLRequest(url: url)) }
+        Task { @MainActor in bridge.pulse.origin = url; bridge.origin = url; bridge.glasses.origin = url; view.load(URLRequest(url: url)) }
       }
     } catch { view.loadHTMLString("Local app could not start.", baseURL: nil) }
     return view
@@ -133,6 +136,8 @@ struct VoicebackPhoneView: UIViewRepresentable {
   func updateUIView(_ view: WKWebView, context: Context) {}
   static func dismantleUIView(_ view: WKWebView, coordinator: Bridge) {
     view.configuration.userContentController.removeScriptMessageHandler(forName: "confirmedCaption", contentWorld: .page)
+    coordinator.pulse.reset(notify:false)
+    view.configuration.userContentController.removeScriptMessageHandler(forName:"pulse",contentWorld:.page)
     coordinator.glasses.stop()
     view.configuration.userContentController.removeScriptMessageHandler(forName: "glassesCamera", contentWorld: .page)
     coordinator.server?.stop()

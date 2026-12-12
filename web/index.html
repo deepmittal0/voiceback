@@ -82,6 +82,11 @@
     <div role="group" aria-label="Quick phrases" id="board">
       <button>Please give me time</button><button>Yes</button><button>No</button><button>Please repeat that</button><button>I need a break</button>
     </div>
+    <details><summary>Import or export phrase board</summary>
+      <label>Open a local text-only .obf board <input type="file" id="boardFile" accept=".obf,application/json"></label>
+      <button id="boardSave">Export current board</button><button id="boardReset">Restore default board</button>
+      <p id="boardStatus" role="status"></p>
+    </details>
     <label
       >Phrase or self-reported feeling
       <input id="manual" maxlength="80" /></label
@@ -101,6 +106,17 @@
       ><input type="checkbox" id="speak" />Read confirmed captions aloud using a
       local device voice</label
     ><output id="caption" aria-live="polite"></output><button id="erase">Clear caption</button>
+  </section>
+  <section><h2>Private check-in</h2>
+    <p>Optional, shown only on this screen. Check-ins expire after two minutes.</p>
+    <div id="checkButtons" role="group" aria-label="Speaker check-in">
+      <button value="Comfortable">Comfortable</button><button value="Need a pause">Need a pause</button>
+      <button value="Prefer not to say">Prefer not to say</button><button value="">Clear check-in</button>
+    </div><p id="checkValue"></p><p id="lipValue"></p>
+    <label><input type="checkbox" id="pulseOpt">Enable private pulse readings for this session</label>
+    <div hidden id="pulseControls"><button id="scanPulse">Scan for a heart rate sensor</button>
+      <button id="samplePulse">Try simulated pulse sample</button><div id="sensors"></div></div>
+    <p id="pulseState" role="status"></p><p id="pulseValue"></p>
   </section>
   <script type="module" src="/web/app.js"></script>
 </html>

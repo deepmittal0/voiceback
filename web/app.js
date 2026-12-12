@@ -1,7 +1,10 @@
+import { mountSignals } from "./signals.js";
+import { mountBoard } from "./board.js";
 import { glasses, nextGlassesFrame } from "./glasses.js";
 import { Conversation, Dictionary, features, sign } from "./core.js";
 const el = (id) => document.getElementById(id);
 const session = new Conversation();
+const signals = mountSignals();
 let model = new Dictionary(),
   stream,
   generation = 0,
@@ -89,6 +92,7 @@ let useGlasses = false,
 el("sourceLabel").hidden = !glasses;
 el("source").onchange = () => stop();
 function stop() {
+  signals.reset();
   if (useGlasses) glasses.postMessage("stop").catch(() => {});
   useGlasses = false;
   el("preview").hidden = true;
@@ -199,6 +203,7 @@ async function tick(token) {
       const faces = models.face.detectForVideo(v, now).faceLandmarks;
       const hands = models.hand.detectForVideo(v, now).landmarks;
       const f = features(faces[0], hands[0]);
+      signals.observe(faces.length === 1 ? f : null);
       if (faces.length > 1) {
         capture = null;
         session.clear();
@@ -345,10 +350,8 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", stop);
 
-el("board").onclick = (event) => {
-  const button = event.target.closest("button");
-  if (!button) return;
+mountBoard(phrase => {
   capture = null;
-  offer([button.textContent.trim()], true);
-};
+  offer(phrase === null ? [] : [phrase], phrase !== null);
+});
 el("reviewTime").onchange = () => { if (session.pending.length) offer([...session.pending]); };
