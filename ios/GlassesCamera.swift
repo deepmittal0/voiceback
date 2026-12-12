@@ -6,6 +6,11 @@ import WebKit
 // Appended to DisplayViewModel.swift by the project generator. Both capabilities
 // select the same device and share its already-started session.
 extension DisplayViewModel {
+  func showVoicebackCaption(_ text: String) async throws {
+    guard isConnected, let display else { throw CameraUnavailable.disconnected }
+    try await display.send(FlexBox(direction: .column) { MWDATDisplay.Text(text, style: .heading) })
+  }
+  private enum CameraUnavailable: Error { case disconnected }
   var voicebackSession: DeviceSession? { deviceSession as? DeviceSession }
 }
 
@@ -30,7 +35,7 @@ final class GlassesCamera: NSObject, WKScriptMessageHandlerWithReply {
     camera = nil
     latest = nil
   }
-  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
     guard message.frameInfo.isMainFrame, let origin, message.frameInfo.request.url == origin else {
       replyHandler(nil, "Unexpected origin"); return
     }
