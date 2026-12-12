@@ -1,10 +1,11 @@
 // Temporal nearest-template classifier. Each frame uses dimensionless local coordinates.
 const steps = 16;
+export const FEATURE_COUNT = 14;
 function normalize(frames) {
   if (
     frames.length < 8 ||
     frames.length > 180 ||
-    !frames.every((f) => f.length === 8 && f.every(Number.isFinite))
+    !frames.every((f) => f.length === FEATURE_COUNT && f.every(Number.isFinite))
   )
     throw Error("Capture 8–180 valid landmark frames.");
   return Array.from({ length: steps }, (_, i) => {
@@ -20,7 +21,7 @@ function distance(a, b) {
       (s, f, i) => s + f.reduce((u, x, j) => u + (x - b[i][j]) ** 2, 0),
       0,
     ) /
-      (steps * 8),
+      (steps * FEATURE_COUNT),
   );
 }
 export const labelKey = label => typeof label === "string" ?
@@ -36,9 +37,9 @@ export class Dictionary {
   labels = new Map();
   count(label) { return this.samples.get(labelKey(label))?.length ?? 0; }
   display(label) { return this.labels.get(labelKey(label)); }
-  snapshot() { return {schema:1, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
+  snapshot() { return {schema:2, phrases:[...this.labels].map(([key,label])=>({label,takes:this.samples.get(key)}))}; }
   static fromSnapshot(data) {
-    if(data?.schema!==1 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
+    if(data?.schema!==2 || !Array.isArray(data.phrases) || data.phrases.length>100) throw Error("Unsupported model.");
     const dictionary=new Dictionary();
     for(const {label,takes} of data.phrases){
       const cleaned=displayLabel(label),key=labelKey(cleaned);
@@ -141,20 +142,28 @@ export class Conversation {
     return false;
   }
 }
-export function features(face, hand) {
-  if (!face && !hand) return null;
-  const dist = (p, a, b) => Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y);
-  const ratio = (p, a, b, scale) =>
-    p ? dist(p, a, b) / Math.max(scale, 0.001) : 0;
-  const fs = face ? dist(face, 33, 263) : 1,
-    hs = hand ? dist(hand, 0, 9) : 1;
-  return [
-    ratio(face, 13, 14, fs),
-    ratio(face, 61, 291, fs),
-    ratio(face, 0, 17, fs),
-    face ? 1 : 0,
-    ...[4, 8, 12, 20].map((i) => ratio(hand, 0, i, hs)),
+export function features(face, hand, width=1, height=1) {
+  if ((!face && !hand) || !Number.isFinite(width) || !Number.isFinite(height) || width<=0 || height<=0) return null;
+  const aspect=width/height;
+  const vec=(p,q)=>[(p.x-q.x)*aspect,p.y-q.y,((p.z??0)-(q.z??0))*aspect];
+  const length=v=>Math.hypot(...v);
+  const plane=(p,q)=>Math.hypot(...vec(p,q).slice(0,2));
+  const fs=face?Math.max(plane(face[33],face[263]),0.001):1;
+  const hs=hand?Math.max(plane(hand[0],hand[9]),0.001):1;
+  const relative=face&&hand?vec(hand[0],face[1]).slice(0,2).map(x=>Math.max(-4,Math.min(4,x/fs))/4):[0,0];
+  let palm=[0,0,0];
+  if(hand){
+    const [a,b,c]=vec(hand[5],hand[0]),[d,e,f]=vec(hand[17],hand[0]);
+    const normal=[b*f-c*e,c*d-a*f,a*e-b*d], n=length(normal);
+    if(n>1e-6)palm=normal.map(x=>x/n);
+  }
+  const ratio=(p,a,b,scale)=>p?plane(p[a],p[b])/scale:0;
+  const features=[
+    ratio(face,13,14,fs),ratio(face,61,291,fs),ratio(face,0,17,fs),face?1:0,
+    ...[4,8,12,20].map(i=>ratio(hand,0,i,hs)),
+    ...relative,...palm,hand?1:0
   ];
+  return features.every(Number.isFinite)?features:null;
 }
 export function sign(h) {
   if (!h) return "";

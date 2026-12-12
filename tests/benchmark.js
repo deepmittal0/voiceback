@@ -1,10 +1,10 @@
 // Procedural trajectories verify timing/ranking plumbing across capture speeds.
-import { Dictionary } from "../web/core.js";
+import { Dictionary, FEATURE_COUNT } from "../web/core.js";
 const dict = new Dictionary();
 function trajectory(label, take) {
   const n = 16 + take;
   return Array.from({ length: n }, (_, i) =>
-    Array.from({ length: 8 }, (_, k) => {
+    Array.from({ length: FEATURE_COUNT }, (_, k) => {
       const phase = i / (n - 1);
       return (
         0.3 +

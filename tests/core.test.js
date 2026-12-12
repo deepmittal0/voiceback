@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Dictionary, Conversation, features, sign } from "../web/core.js";
+import { Dictionary, Conversation, features, sign, FEATURE_COUNT } from "../web/core.js";
 const seq = (base, n = 12) =>
   Array.from({ length: n }, (_, i) =>
-    Array(8).fill(base + (i / (n - 1)) * 0.1),
+    Array(FEATURE_COUNT).fill(base + (i / (n - 1)) * 0.1),
   );
 const trained = () => {
   const d = new Dictionary();
@@ -113,4 +113,20 @@ test("phrase manager lists, atomically re-records and deletes by canonical label
   assert.equal(d.delete(" PHRASE1 "), true);
   assert.equal(d.count("phrase 1"), 0);
   assert.equal(d.list().length,2);
+});
+
+
+test("features are aspect-correct and include face-relative hand position and oriented palm",()=>{
+ const face=Array.from({length:478},()=>({x:0.4,y:0.4}));
+ face[33]={x:0.3,y:0.4};face[263]={x:0.5,y:0.4};face[14]={x:0.4,y:0.5};
+ const hand=Array.from({length:21},()=>({x:0.6,y:0.6,z:0}));
+ hand[5]={x:0.7,y:0.55,z:0};hand[17]={x:0.6,y:0.45,z:0.1};
+ const squash=ps=>ps.map(p=>({...p,x:p.x/2,z:(p.z??0)/2}));
+ const f=features(face,hand,100,100),g=features(squash(face),squash(hand),200,100);
+ assert.deepEqual(f,g);
+ assert.ok(f[8]>0&&f[9]>0&&f[13]===1);
+ const flipped=[...hand];[flipped[5],flipped[17]]=[flipped[17],flipped[5]];
+ const opposite=features(face,flipped,100,100);
+ assert.ok(f.slice(10,13).every((x,i)=>Math.abs(x+opposite[10+i])<1e-10));
+ assert.equal(features(face,null,100,100)[13],0);
 });

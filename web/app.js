@@ -203,7 +203,7 @@ async function tick(token) {
       lastFrame = v.currentTime;
       const faces = models.face.detectForVideo(v, now).faceLandmarks;
       const hands = models.hand.detectForVideo(v, now).landmarks;
-      const f = features(faces[0], hands[0]);
+      const f = features(faces[0], hands[0], v.videoWidth || v.naturalWidth || v.width, v.videoHeight || v.naturalHeight || v.height);
       signals.observe(faces.length === 1 ? f : null);
       if (faces.length > 1) {
         capture = null;
