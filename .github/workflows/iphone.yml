@@ -1,0 +1,35 @@
+name: iPhone companion build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select newest installed stable Xcode
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          candidates = []
+          for app in pathlib.Path('/Applications').glob('Xcode*.app'):
+              match = re.fullmatch(r'Xcode_(\d+(?:\.\d+)*)\.app', app.name)
+              if match: candidates.append((tuple(map(int,match[1].split('.'))),app))
+          if not candidates or max(candidates)[0] < (26,4): raise SystemExit('Xcode >=26.4 required')
+          subprocess.run(['sudo','xcode-select','--switch',str(max(candidates)[1]/'Contents/Developer')],check=True)
+          PY
+          xcodebuild -version
+      - run: npm ci && npm run setup
+      - name: Generate companion from pinned sample
+        run: |
+          git init "$RUNNER_TEMP/meta"
+          git -C "$RUNNER_TEMP/meta" fetch --depth 1 https://github.com/meta/meta-wearables-dat-ios 09602d1a9983a9e9635b4d582f20ca784908200f
+          git -C "$RUNNER_TEMP/meta" checkout --detach FETCH_HEAD
+          python3 ios/prepare.py "$RUNNER_TEMP/meta" "$RUNNER_TEMP/VoicebackPhone"
+      - name: Compile for iPhone without signing
+        run: |
+          xcodebuild -project "$RUNNER_TEMP/VoicebackPhone/DisplayAccess.xcodeproj" -scheme DisplayAccess -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
