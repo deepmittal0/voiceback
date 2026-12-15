@@ -12,6 +12,14 @@
 - **Offline:** installable browser app with locally cached models; the companion targets iPhone and Meta Ray-Ban Display.
 - **Languages:** 30 selectable locale labels with pair/device capability checks and no promise of universal engine support. See [language coverage](docs/LANGUAGES.md).
 
+## Choose a way to try it
+
+| Platform | Start here |
+| --- | --- |
+| Android phone | [Download the v0.3.0 demo APK](https://github.com/deepmittal0/voiceback/releases/download/v0.3.0/voiceback-android-demo.apk) or [verify its SHA-256 checksum](https://github.com/deepmittal0/voiceback/releases/download/v0.3.0/voiceback-android-demo.apk.sha256). This is a debug-signed preview, not a glasses build. |
+| Browser | Follow the [local quick start](#quick-start) below. |
+| iPhone | Follow the [native setup and signing guide](docs/SETUP.md). |
+
 ## Quick start
 
 From a machine with Node.js 24 and npm:
