@@ -8,6 +8,10 @@ Android-to-glasses pairing, file import/export, and release-grade signing are no
 included in this build. A device-provided text-to-speech voice is used only when
 the web runtime exposes a verified local voice; otherwise captions still work.
 
+## Try the published demo
+
+Download the [v0.3.0 APK](https://github.com/deepmittal0/voiceback/releases/download/v0.3.0/voiceback-android-demo.apk) and its [SHA-256 checksum](https://github.com/deepmittal0/voiceback/releases/download/v0.3.0/voiceback-android-demo.apk.sha256) from the same GitHub release. Compare the hash before installing. This debug-signed APK is for Android phones only; use the physical verification checklist below for device testing.
+
 ## Build locally
 
 Install JDK 17, Gradle 8.9, Android SDK API 35 and build-tools 35.0.0, Node.js,
