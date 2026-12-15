@@ -36,15 +36,30 @@ The generated project uses Meta's sample registration and session lifecycle and 
 
 ## Automated development checks
 
+To run the same checks as the [Verify workflow](../.github/workflows/verify.yml), run these commands from the project root:
+
 ```sh
+npm ci
+npm run lint
+npm run format:check
 npm test
+npm run setup
+npm run setup:body
 python3 -m pip install playwright==1.62.0
 python3 -m playwright install chromium
-# With npm start running in another terminal:
-for scenario in browser positive transport mobile board_signals; do
-  python3 "tests/$scenario.py"
-done
-node tests/benchmark.js
+npm start
 ```
 
-Set `CHROMIUM` to the path of another installed Chromium executable if desired. Check the tests directory and GitHub verification workflow for newer suites. Tests use procedural landmarks or generated images only. A successful unsigned build is not signing, installation, glasses pairing, Bluetooth validation, or a hardware usability test. Follow the [device validation checklist](../DEVICE-VALIDATION.md) before making physical-device claims.
+Keep the server running. In a second terminal at the project root, run:
+
+```sh
+set -e
+for scenario in browser positive transport mobile board_signals offline body_web; do
+  python3 "tests/$scenario.py"
+done
+npm run benchmark
+```
+
+On Linux, if Chromium reports missing system libraries, use `python3 -m playwright install --with-deps chromium` on a machine where you can install those dependencies. Set `CHROMIUM` to the path of another installed Chromium executable if desired. The Pose Lite download from `npm run setup:body` is needed for the full browser suite, even if you skip body tracking when trying the app.
+
+Tests use procedural landmarks or generated images only. A successful unsigned build is not signing, installation, glasses pairing, Bluetooth validation, or a hardware usability test. Follow the [device validation checklist](../DEVICE-VALIDATION.md) before making physical-device claims.
