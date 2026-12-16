@@ -45,3 +45,9 @@ Extraction and camera capture are intentionally out of scope. Voiceback's existi
 ## Evaluation implementation
 
 Fixed, deterministic partition by participant code and seed, regularized logistic baseline with train-only standardization, and an untouched participant holdout for the reported metrics. The bootstrap resamples held-out people rather than individual clips. It reflects sampling variation in that held-out set with the fitted model fixed and is not a complete uncertainty estimate for a real deployment.
+
+## Research flags
+
+The report flags small holdouts, uneven trial contributions, intervals spanning chance, lack of probability improvement, constant or ceiling-clipped inputs, and large train-to-holdout feature shifts. These are diagnostic heuristics, not medical, behavioral, or credibility judgments. Review camera and room conditions if a feature shifts. The participant-macro metrics weight each person equally and complement trial-level metrics.
+
+For a study with labels randomized freely within each participant, add `--shuffle` for an exploratory check of the fixed held-out predictions against 499 within-participant label shuffles. If assignments were stratified by prompt, session, or other tighter randomization blocks, do not use this option without matching those blocks. A small p-value can reflect design artifacts and does not validate a detector. Use separate data to replicate any result.

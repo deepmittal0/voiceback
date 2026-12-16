@@ -103,7 +103,70 @@ def metrics(scored):
     }
 
 
-def evaluate(rows, seed, dataset):
+def shuffled_null(groups, seed, observed, repeats=499):
+    """Fixed holdout predictions; shuffle assigned labels only within participants."""
+    rng = random.Random(seed + 101)
+    total = sum(map(len, groups))
+    at_least_observed = 0
+    prepared = [([y for y, _ in g], [p >= 0.5 for _, p in g]) for g in groups]
+    for _ in range(repeats):
+        correct = 0
+        for labels, predicted in prepared:
+            rng.shuffle(labels)
+            correct += sum(actual == pred for actual, pred in zip(labels, predicted))
+        # Every participant is label-balanced, so overall accuracy equals balanced accuracy.
+        if correct / total >= observed - 1e-12:
+            at_least_observed += 1
+    return {"shuffles": repeats, "p_one_sided": (1 + at_least_observed) / (repeats + 1),
+            "assumption": "The assigned labels are exchangeable within each held-out participant."}
+
+
+def study_flags(train, test, aggregate, interval, null, dataset, baseline):
+    flags = []
+    def flag(code, detail, feature=None):
+        entry = {"code": code, "detail": detail}
+        if feature:
+            entry["feature"] = feature
+        flags.append(entry)
+
+    group_sizes = defaultdict(int)
+    for pid, _, _ in test:
+        group_sizes[pid] += 1
+    if dataset.startswith("synthetic-"):
+        flag("SYNTHETIC_ONLY", "This run tests code behavior, not people.")
+    if len(group_sizes) < 30:
+        flag("SMALL_HOLDOUT", "Fewer than 30 held-out people; pilot-only heuristic, not a sample-size justification.")
+    if max(group_sizes.values()) / len(test) > 0.20:
+        flag("UNEQUAL_TRIAL_COUNTS", "One person contributes over 20% of held-out trials. Check the participant-macro metrics.")
+    if interval[0] <= 0.5 <= interval[1]:
+        flag("CHANCE_IN_INTERVAL", "The exploratory participant-bootstrap interval includes chance.")
+    if aggregate["brier"] >= baseline["brier"] or aggregate["log_loss"] >= baseline["log_loss"]:
+        flag("NO_PROBABILITY_GAIN", "At least one probability score did not improve on the 50% baseline.")
+    if null is None:
+        flag("SHUFFLE_NOT_RUN", "No label-shuffle result. Enable only if compatible with the randomized design.")
+    elif null["p_one_sided"] >= 0.05:
+        flag("SHUFFLED_LABEL_CHECK_NOT_CLEAR", "The result did not clearly beat the within-participant shuffled-label reference.")
+
+    elif interval[0] <= 0.5 <= interval[1]:
+        flag("MIXED_STATISTICAL_CHECKS", "The shuffle check is below 0.05, but the participant interval includes chance; do not call this robust.")
+
+    for i, name in enumerate(FEATURES):
+        tr = [x[i] for _, _, x in train]
+        te = [x[i] for _, _, x in test]
+        for label, values in (("training", tr), ("held-out", te)):
+            if min(values) == max(values):
+                flag("FLAT_FEATURE", f"All {label} values are identical; check the extractor.", name)
+            ceiling = sum(v == LIMITS[i] for v in values)
+            if ceiling / len(values) >= 0.10:
+                flag("FEATURE_AT_CEILING", f"At least 10% of {label} values equal the input limit.", name)
+        scale = statistics.pstdev(tr)
+        if (scale > 0 and abs(statistics.fmean(te) - statistics.fmean(tr)) / scale >= 1.0) or (
+                scale == 0 and any(v != tr[0] for v in te)):
+            flag("FEATURE_SHIFT", "Held-out measurements differ markedly from training; check device, setup or sampling.", name)
+    return flags
+
+
+def evaluate(rows, seed, dataset, shuffle=False):
     train, test = split(rows, seed)
     predict = fit(train)
     scored = [(y, predict(x)) for _, y, x in test]
@@ -124,6 +187,10 @@ def evaluate(rows, seed, dataset):
         pos, neg, hit_pos, hit_neg = map(sum, zip(*draws))
         bootstrap.append((hit_pos / pos + hit_neg / neg) / 2)
     bootstrap.sort()
+    interval = [bootstrap[10], bootstrap[389]]
+    per_group = [metrics(g) for g in group_list]
+    baseline = metrics([(y, 0.5) for y, _ in scored])
+    null = shuffled_null(group_list, seed, aggregate["balanced_accuracy"]) if shuffle else None
     return {
         "dataset": dataset,
         "purpose": "Prompted-condition feasibility study; not a truthfulness assessment",
@@ -132,8 +199,11 @@ def evaluate(rows, seed, dataset):
         "trials": {"train": len(train), "held_out": len(test)},
         "features": FEATURES,
         "model": aggregate,
-        "constant_probability_baseline": metrics([(y, 0.5) for y, _ in scored]),
-        "balanced_accuracy_exploratory_participant_bootstrap_95": [bootstrap[10], bootstrap[389]],
+        "model_participant_macro": {k: statistics.fmean(g[k] for g in per_group) for k in aggregate},
+        "constant_probability_baseline": baseline,
+        "balanced_accuracy_exploratory_participant_bootstrap_95": interval,
+        "exploratory_label_shuffle": null,
+        "study_flags": study_flags(train, test, aggregate, interval, null, dataset, baseline),
         "small_pilot": len(groups) < 30,
     }
 
@@ -162,13 +232,15 @@ def main():
     mode.add_argument("--demo", choices=("null", "planted"))
     mode.add_argument("--csv", help="Local CSV of consented, labeled aggregate measurements")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--shuffle", action="store_true",
+                        help="Run an exploratory check only when assignments are exchangeable within each person")
     args = parser.parse_args()
     try:
         if args.demo:
-            report = evaluate(demo(args.seed, args.demo == "planted"), args.seed, "synthetic-" + args.demo)
+            report = evaluate(demo(args.seed, args.demo == "planted"), args.seed, "synthetic-" + args.demo, shuffle=args.shuffle)
         else:
             with open(args.csv, "r", newline="", encoding="utf-8-sig") as source:
-                report = evaluate(load_rows(source), args.seed, "local-experiment")
+                report = evaluate(load_rows(source), args.seed, "local-experiment", shuffle=args.shuffle)
         print(json.dumps(report, indent=2, allow_nan=False))
     except (OSError, ValueError, csv.Error) as error:
         print(f"Study failed: {error}", file=sys.stderr)
