@@ -53,6 +53,7 @@ The local phrase vault uses AES-GCM encrypted records in browser IndexedDB. A su
 ## Results
 
 - [Reproducible synthetic comparisons](docs/EXPERIMENTS.md): modalities, matchers, training counts, vocabulary, capture conditions, day drift, false accepts, and per-language label cohorts. No real-user accuracy is claimed.
+- [Offline signal-study research runner](docs/SIGNAL-STUDY.md): aggregate-only tests of assigned experimental conditions; no app integration or truthfulness scoring.
 - [Body movement test results and limits](docs/BODY-MOVEMENTS.md) and [experimental sensor design](docs/EXPERIMENTAL-SIGNALS.md).
 - [Linux tests](https://github.com/deepmittal0/voiceback/actions/workflows/verify.yml) and [unsigned iPhone compilation](https://github.com/deepmittal0/voiceback/actions/workflows/iphone.yml). Check the latest revision rather than assuming a previous build applies.
 
